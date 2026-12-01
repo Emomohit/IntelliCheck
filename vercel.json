@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/config/wsgi.py"
+    }
+  ],
+  "functions": {
+    "config/wsgi.py": {
+      "maxDuration": 60
+    }
+  }
+}

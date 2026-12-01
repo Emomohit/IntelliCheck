@@ -1,0 +1,29 @@
+# Environment secrets & local configuration
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local SQLite database & user uploads/reports
+db.sqlite3
+*.sqlite3
+media/
+reports/
+staticfiles/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Vercel / OS / IDE
+.vercel/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

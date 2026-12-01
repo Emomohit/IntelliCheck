@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block title %}Internet Check History | IntelliCheck{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-wrap {
+        max-width: 960px;
+        margin: 45px auto 60px;
+        padding: 0 16px;
+    }
+
+    .history-card {
+        background: #ffffff;
+        padding: 22px;
+        margin-bottom: 16px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 3px 12px rgba(16, 27, 61, 0.05);
+        overflow-wrap: anywhere;
+    }
+
+    .percentage {
+        color: #2563eb;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .btn-navy {
+        background: #101b3d;
+        color: #ffffff;
+        border: none;
+    }
+
+    .btn-navy:hover {
+        background: #1e326d;
+        color: #ffffff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-wrap">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <a href="{% url 'internet_plagiarism_check' %}" class="btn btn-navy btn-sm">← Back to Internet Checker</a>
+        <div class="btn-group" role="group" aria-label="History type">
+            <a href="{% url 'comparison_history' %}" class="btn btn-outline-primary btn-sm">Document Comparisons</a>
+            <a href="{% url 'internet_check_history' %}" class="btn btn-primary btn-sm">Internet Plagiarism Checks</a>
+        </div>
+    </div>
+
+    <h1 class="text-center fw-bold mb-2" style="color: #101b3d;">IntelliCheck - Internet Check History</h1>
+    <p class="text-center text-secondary small mb-4">
+        Scores are estimates based only on the public sources discovered and checked at the time of each scan.
+    </p>
+
+    {% for item in history %}
+    <div class="history-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+            <div>
+                <h5 class="fw-bold mb-1">{{ item.document_name }}</h5>
+                <div class="percentage">
+                    {{ item.estimated_percentage }}% Estimated Similarity
+                </div>
+            </div>
+            <a href="{% url 'internet_report' item.pk %}" class="btn btn-navy btn-sm">
+                Download PDF Report
+            </a>
+        </div>
+
+        <div class="row g-2 small text-secondary mb-2">
+            <div class="col-sm-4">
+                <strong>Words:</strong> {{ item.matched_words }} matched / {{ item.total_words }} total
+                {% if item.paraphrased_words %}({{ item.paraphrased_words }} paraphrased){% endif %}
+            </div>
+            <div class="col-sm-4">
+                <strong>Sources:</strong> {{ item.matching_sources_count }} matching of {{ item.sources_checked }} checked
+            </div>
+            <div class="col-sm-4">
+                <strong>Date:</strong> {{ item.created_at|date:"d M Y, h:i A" }}
+            </div>
+        </div>
+
+        {% if item.sources %}
+        <div class="small mt-2">
+            <strong>Matching Sources:</strong>
+            <ul class="mb-0 mt-1">
+                {% for src in item.sources %}
+                <li>
+                    <a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>
+                    <span class="text-secondary">({{ src.domain }} · {{ src.matched_words }} words)</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        <p class="small text-secondary mb-0">No matching source found in the sources checked.</p>
+        {% endif %}
+    </div>
+    {% empty %}
+    <div class="history-card text-center py-5">
+        <h4 class="fw-bold">No Internet Check History Found</h4>
+        <p class="text-secondary mb-3">Your previous internet plagiarism checks will appear here.</p>
+        <a href="{% url 'internet_plagiarism_check' %}" class="btn btn-primary">Run Internet Check</a>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}IntelliCheck{% endblock %}</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: #f5f7fc;
+            color: #172554;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: #101b3d;
+            padding: 16px 7%;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-size: 25px;
+            font-weight: 700;
+        }
+
+        .navbar-brand span {
+            color: #60a5fa;
+        }
+
+        .nav-link {
+            color: #e2e8f0 !important;
+            margin-left: 20px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: #60a5fa !important;
+        }
+
+        .main-content {
+            flex: 1 0 auto;
+            min-height: 80vh;
+        }
+
+        footer {
+            background: #101b3d;
+            color: #cbd5e1;
+            padding: 20px;
+            text-align: center;
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="{% url 'home' %}">Intelli<span>Check.</span></a>
+
+        <button class="navbar-toggler bg-light" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navbarMenu"
+                aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarMenu">
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">Home</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'plagiarism_check' %}active fw-semibold{% endif %}" href="{% url 'plagiarism_check' %}">Document Check</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'internet_plagiarism_check' %}active fw-semibold{% endif %}" href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'comparison_history' or request.resolver_match.url_name == 'internet_check_history' %}active fw-semibold{% endif %}" href="{% url 'comparison_history' %}">History</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<main class="main-content">
+    {% block content %}{% endblock %}
+</main>
+
+<footer>
+    © 2026 IntelliCheck | AI-Powered Document Similarity Detection
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

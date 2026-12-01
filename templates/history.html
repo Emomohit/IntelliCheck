@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Comparison History | IntelliCheck{% endblock %}
+
+{% block extra_css %}
+<style>
+    .history-wrap {
+        max-width: 960px;
+        margin: 45px auto 60px;
+        padding: 0 16px;
+    }
+
+    .history-card {
+        background: #ffffff;
+        padding: 22px;
+        margin-bottom: 16px;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 3px 12px rgba(16, 27, 61, 0.05);
+        overflow-wrap: anywhere;
+    }
+
+    .percentage {
+        color: #2563eb;
+        font-size: 1.35rem;
+        font-weight: 700;
+    }
+
+    .btn-navy {
+        background: #101b3d;
+        color: #ffffff;
+        border: none;
+    }
+
+    .btn-navy:hover {
+        background: #1e326d;
+        color: #ffffff;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-wrap">
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <a href="{% url 'plagiarism_check' %}" class="btn btn-navy btn-sm">← Back to Checker</a>
+        <div class="btn-group" role="group" aria-label="History type">
+            <a href="{% url 'comparison_history' %}" class="btn btn-primary btn-sm">Document Comparisons</a>
+            <a href="{% url 'internet_check_history' %}" class="btn btn-outline-primary btn-sm">Internet Plagiarism Checks</a>
+        </div>
+    </div>
+
+    <h1 class="text-center fw-bold mb-4" style="color: #101b3d;">IntelliCheck - Comparison History</h1>
+
+    {% for item in history %}
+    <div class="history-card">
+        <p class="mb-2"><strong>Document 1:</strong> {{ item.document1_name }}</p>
+        <p class="mb-2"><strong>Document 2:</strong> {{ item.document2_name }}</p>
+        <p class="percentage mb-2">{{ item.similarity_percentage }}% Similarity</p>
+        <p class="mb-2"><strong>Sentence Matches:</strong> {{ item.total_matches }}</p>
+        <p class="mb-0 text-secondary small"><strong>Date:</strong> {{ item.created_at|date:"d M Y, h:i A" }}</p>
+    </div>
+    {% empty %}
+    <div class="history-card text-center py-5">
+        <h4 class="fw-bold">No Comparison History Found</h4>
+        <p class="text-secondary mb-3">Your previous comparisons will appear here.</p>
+        <a href="{% url 'plagiarism_check' %}" class="btn btn-primary">Compare Two Documents</a>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

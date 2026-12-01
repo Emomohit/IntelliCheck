@@ -1,0 +1,268 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Plagiarism Checker | IntelliCheck{% endblock %}
+
+{% block content %}
+
+<style>
+.check-section {
+    max-width: 850px;
+    margin: 60px auto;
+    padding: 20px;
+}
+
+.check-heading {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.check-heading h1 {
+    font-weight: 800;
+    color: #101b3d;
+}
+
+.upload-box {
+    background: white;
+    border: 2px dashed #3b82f6;
+    border-radius: 15px;
+    padding: 45px 30px;
+    text-align: center;
+}
+
+.upload-box h4 {
+    font-weight: 700;
+    margin: 15px 0;
+}
+
+.document-input {
+    max-width: 450px;
+    margin: 15px auto 25px;
+    text-align: left;
+}
+
+.document-input label {
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.check-btn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 13px 35px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-top: 15px;
+}
+
+.check-btn:hover {
+    background: #1d4ed8;
+}
+
+.result-card {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    margin-top: 25px;
+}
+
+.match-item {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+}
+
+.match-text {
+    background: #fff1f2;
+    border-left: 4px solid #ef4444;
+    padding: 12px;
+    border-radius: 5px;
+    overflow-wrap: anywhere;
+}
+
+.similarity-progress {
+    width: 100%;
+    height: 18px;
+    border-radius: 10px;
+    overflow: hidden;
+}
+</style>
+
+<div class="check-section">
+
+    <div class="check-heading">
+        <h1>Plagiarism Checker</h1>
+        <p class="text-secondary">
+            Upload two documents and compare their similarity.
+        </p>
+    </div>
+
+    <!-- Upload Section -->
+    <div class="upload-box">
+
+        <div style="font-size:50px;">📄</div>
+
+        <h4>Compare Two Documents</h4>
+
+        <p class="text-secondary">
+            Supported formats: PDF, DOCX and TXT
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+
+            {% csrf_token %}
+
+            <div class="document-input">
+                <label class="form-label">Document 1</label>
+
+                <input
+                    type="file"
+                    name="document1"
+                    class="form-control"
+                    accept=".pdf,.docx,.txt"
+                    required
+                >
+            </div>
+
+            <div class="document-input">
+                <label class="form-label">Document 2</label>
+
+                <input
+                    type="file"
+                    name="document2"
+                    class="form-control"
+                    accept=".pdf,.docx,.txt"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="check-btn">
+                Check Plagiarism
+            </button>
+
+        </form>
+    </div>
+
+    <!-- Error Message -->
+    {% if error %}
+        <div class="alert alert-danger mt-4">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    {% if similarity_percentage != None %}
+
+        <!-- Overall Similarity Result -->
+        <div class="result-card">
+
+            <h4 class="fw-bold">
+                Document Similarity Result
+            </h4>
+
+            <h2 class="text-primary fw-bold">
+                {{ similarity_percentage }}%
+            </h2>
+
+            <p class="text-secondary">
+                Similarity detected between the two uploaded documents.
+            </p>
+
+            <!-- Visual Similarity Report -->
+            <div class="mt-4">
+
+                <div class="d-flex justify-content-between mb-2">
+                    <strong>Similarity Analysis</strong>
+
+                    <strong class="text-primary">
+                        {{ similarity_percentage }}%
+                    </strong>
+                </div>
+
+                <progress
+                    class="similarity-progress"
+                    max="100"
+                    value="{{ similarity_percentage }}">
+                </progress>
+
+                <small class="text-secondary">
+                    Overall similarity between the uploaded documents.
+                </small>
+
+            </div>
+
+        </div>
+
+        <!-- Sentence Level Matching -->
+        <div class="result-card">
+
+            <h4 class="fw-bold mb-4">
+                Matching Sentences
+            </h4>
+
+            {% if sentence_matches %}
+
+                {% for match in sentence_matches %}
+
+                    <div class="match-item">
+
+                        <span class="badge bg-success mb-3">
+                            {{ match.similarity_percentage }}% Match
+                        </span>
+
+                        <p class="fw-bold mb-2">
+                            Document 1:
+                        </p>
+
+                        <div class="match-text mb-3">
+                            {{ match.document1_sentence }}
+                        </div>
+
+                        <p class="fw-bold mb-2">
+                            Document 2:
+                        </p>
+
+                        <div class="match-text">
+                            {{ match.document2_sentence }}
+                        </div>
+
+                    </div>
+
+                {% endfor %}
+                
+<form method="POST" action="{% url 'download_report' %}">
+    {% csrf_token %}
+
+    <input type="hidden" name="similarity_percentage"
+           value="{{ similarity_percentage }}">
+
+    <input type="hidden" name="total_matches"
+           value="{{ sentence_matches|length }}">
+
+    {% for match in sentence_matches %}
+        <input type="hidden" name="matches"
+               value="Document 1: {{ match.document1_sentence }} | Document 2: {{ match.document2_sentence }} | Similarity: {{ match.similarity_percentage }}%">
+    {% endfor %}
+
+    <button type="submit" class="download-btn">
+        Download PDF Report
+    </button>
+</form>
+
+            {% else %}
+
+                <p class="text-secondary">
+                    No matching sentences found.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

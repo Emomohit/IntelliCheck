@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Home | IntelliCheck{% endblock %}
+
+{% block content %}
+
+<style>
+    .hero {
+        padding: 90px 20px;
+        text-align: center;
+        background: linear-gradient(135deg, #101b3d, #263f80);
+        color: white;
+    }
+
+    .hero h1 {
+        font-size: 48px;
+        font-weight: 800;
+        margin-bottom: 20px;
+    }
+
+    .hero h1 span {
+        color: #60a5fa;
+    }
+
+    .hero p {
+        font-size: 18px;
+        color: #dbeafe;
+        max-width: 700px;
+        margin: 0 auto 30px;
+    }
+
+    .hero-btn {
+        display: inline-block;
+        background: #3b82f6;
+        color: white;
+        padding: 14px 30px;
+        border-radius: 9px;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .features {
+        padding: 65px 8%;
+        text-align: center;
+    }
+
+    .feature-card {
+        background: white;
+        padding: 30px 20px;
+        border-radius: 15px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.06);
+        height: 100%;
+    }
+
+    .feature-icon {
+        font-size: 38px;
+        margin-bottom: 15px;
+    }
+
+    .feature-card h4 {
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .feature-card p {
+        color: #64748b;
+    }
+</style>
+
+<section class="hero">
+    <div class="container">
+        <h1>Detect Plagiarism with <span>Intelligence.</span></h1>
+
+        <p>
+            An AI-powered document similarity detection system
+            that helps you analyze documents, identify matching content
+            and maintain originality.
+        </p>
+
+        <a href="/check/" class="hero-btn">
+            Start Checking →
+        </a>
+        <a href="/internet-check/" class="hero-btn" style="background: #059669; margin-left: 10px;">
+    🌐 Check Internet Plagiarism →
+</a>
+    </div>
+</section>
+
+<section class="features">
+    <div class="container">
+        <h2 class="fw-bold mb-3">Why Choose IntelliCheck?</h2>
+
+        <p class="text-secondary mb-5">
+            Smart tools for accurate document similarity analysis.
+        </p>
+
+        <div class="row g-4">
+
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">📄</div>
+                    <h4>Document Upload</h4>
+                    <p>Upload PDF, DOCX and TXT documents for analysis.</p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">🤖</div>
+                    <h4>AI Similarity Detection</h4>
+                    <p>Analyze text similarity using NLP and machine learning.</p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon">📊</div>
+                    <h4>Detailed Reports</h4>
+                    <p>View similarity scores and matching content reports.</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+{% endblock %}
