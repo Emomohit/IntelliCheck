@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import tempfile
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -54,11 +55,18 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY') or 'django-insecure-&p66xv(0ayi4@*hk
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False' if IS_VERCEL else 'True').strip().lower() in ('1', 'true', 'yes')
 
+_vercel_hosts = [
+    os.getenv(k).strip()
+    for k in ('VERCEL_URL', 'VERCEL_BRANCH_URL', 'VERCEL_PROJECT_PRODUCTION_URL')
+    if os.getenv(k) and os.getenv(k).strip()
+]
 _env_hosts = [h.strip() for h in (os.getenv('ALLOWED_HOSTS') or '').split(',') if h.strip()]
-ALLOWED_HOSTS = _env_hosts or ['.vercel.app', '127.0.0.1', 'localhost']
+ALLOWED_HOSTS = _env_hosts or ['.vercel.app', '.now.sh', '127.0.0.1', 'localhost', *_vercel_hosts]
 
 _env_csrf = [o.strip() for o in (os.getenv('CSRF_TRUSTED_ORIGINS') or '').split(',') if o.strip()]
-CSRF_TRUSTED_ORIGINS = _env_csrf or (['https://*.vercel.app'] if IS_VERCEL else [])
+CSRF_TRUSTED_ORIGINS = _env_csrf or (
+    ['https://*.vercel.app', *(f'https://{h}' for h in _vercel_hosts)] if IS_VERCEL else []
+)
 
 if IS_VERCEL:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
@@ -116,8 +124,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        # Vercel serverless functions have a read-only code directory; /tmp is writable per instance.
-        'NAME': Path('/tmp/db.sqlite3') if IS_VERCEL else BASE_DIR / 'db.sqlite3',
+        # Vercel serverless functions have a read-only code directory; temp dir (/tmp on Linux) is writable per instance.
+        'NAME': Path(tempfile.gettempdir()) / 'intellicheck_db.sqlite3' if IS_VERCEL else BASE_DIR / 'db.sqlite3',
     }
 }
 

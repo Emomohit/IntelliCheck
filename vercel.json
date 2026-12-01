@@ -1,14 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/config/wsgi.py"
-    }
-  ],
   "functions": {
     "config/wsgi.py": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "excludeFiles": "{venv/**,.venv/**,media/**,reports/**,db.sqlite3}"
     }
   }
 }

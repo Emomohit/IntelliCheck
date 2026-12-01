@@ -6,16 +6,36 @@ It exposes the WSGI callable as a module-level variable named ``application``
 """
 
 import os
+import threading
 
 from django.core.wsgi import get_wsgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
 
-application = get_wsgi_application()
+_django_app = get_wsgi_application()
+_migrate_lock = threading.Lock()
+_migrated = False
 
-if os.getenv('VERCEL') and not os.path.exists('/tmp/db.sqlite3'):
-    from django.core.management import call_command
 
-    call_command('migrate', '--noinput', verbosity=0)
+def _ensure_vercel_db():
+    global _migrated
+    if _migrated or not os.getenv('VERCEL'):
+        return
+    with _migrate_lock:
+        if _migrated:
+            return
+        from django.core.management import call_command
+        from django.db import connection
+
+        tables = connection.introspection.table_names()
+        if 'analyzer_internetcheckhistory' not in tables:
+            call_command('migrate', '--noinput', verbosity=0)
+        _migrated = True
+
+
+def application(environ, start_response):
+    _ensure_vercel_db()
+    return _django_app(environ, start_response)
+
 
 app = application
