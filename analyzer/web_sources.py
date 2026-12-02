@@ -13,6 +13,7 @@ import ipaddress
 import logging
 import re
 import socket
+import threading
 from io import BytesIO
 from urllib.parse import urljoin, urlsplit, urlunsplit, parse_qsl, urlencode
 from urllib.robotparser import RobotFileParser
@@ -101,7 +102,8 @@ def check_public_url(url):
         raise SkipSource("domain could not be resolved")
     for info in infos:
         ip = ipaddress.ip_address(info[4][0].split('%')[0])
-        if not ip.is_global:
+        mapped = getattr(ip, 'ipv4_mapped', None)
+        if not ip.is_global or (mapped is not None and not mapped.is_global):
             raise SkipSource("non-public address")
 
 
@@ -110,42 +112,54 @@ class RobotsCache:
         self.session = session
         self.timeout = timeout
         self._cache = {}
+        self._guard = threading.Lock()
+        self._base_locks = {}
+
+    def _lock_for(self, base):
+        with self._guard:
+            lock = self._base_locks.get(base)
+            if lock is None:
+                lock = threading.Lock()
+                self._base_locks[base] = lock
+            return lock
 
     def allowed(self, url):
         parts = urlsplit(url)
         base = f"{parts.scheme}://{parts.netloc}"
-        parser = self._cache.get(base)
-        if parser is None:
-            parser = RobotFileParser()
-            robots_url = base + "/robots.txt"
-            try:
-                resp = None
-                for _ in range(3):
-                    check_public_url(robots_url)
-                    resp = self.session.get(
-                        robots_url, timeout=self.timeout, allow_redirects=False,
-                        headers={'User-Agent': USER_AGENT},
-                    )
-                    if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get('Location'):
-                        robots_url = urljoin(robots_url, resp.headers['Location'])
+        with self._lock_for(base):
+            parser = self._cache.get(base)
+            if parser is None:
+                parser = RobotFileParser()
+                robots_url = base + "/robots.txt"
+                try:
+                    resp = None
+                    for _ in range(3):
+                        check_public_url(robots_url)
+                        resp = self.session.get(
+                            robots_url, timeout=self.timeout, allow_redirects=False,
+                            headers={'User-Agent': USER_AGENT},
+                        )
+                        if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get('Location'):
+                            robots_url = urljoin(robots_url, resp.headers['Location'])
+                            resp.close()
+                            resp = None
+                            continue
+                        break
+                    if resp is None:
+                        parser.disallow_all = True
+                    elif resp.status_code in (401, 403, 429) or resp.status_code >= 500:
+                        parser.disallow_all = True
+                    elif resp.status_code >= 400:
+                        parser.allow_all = True  # no robots.txt
+                    else:
+                        parser.parse(resp.text[:500_000].splitlines())
+                except (requests.RequestException, SkipSource):
+                    parser.disallow_all = True
+                finally:
+                    if resp is not None:
                         resp.close()
-                        resp = None
-                        continue
-                    break
-                if resp is None:
-                    parser.disallow_all = True
-                elif resp.status_code in (401, 403):
-                    parser.disallow_all = True
-                elif resp.status_code >= 500:
-                    parser.disallow_all = True  # be conservative
-                elif resp.status_code >= 400:
-                    parser.allow_all = True  # no robots.txt
-                else:
-                    parser.parse(resp.text[:500_000].splitlines())
-            except (requests.RequestException, SkipSource):
-                parser.disallow_all = True
-            self._cache[base] = parser
-        return parser.can_fetch(ROBOTS_AGENT, url)
+                self._cache[base] = parser
+            return parser.can_fetch(ROBOTS_AGENT, url)
 
 
 def resolve_grounding_redirect(session, url, timeout):

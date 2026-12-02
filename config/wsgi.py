@@ -27,8 +27,9 @@ def _ensure_vercel_db():
         from django.core.management import call_command
         from django.db import connection
 
-        tables = connection.introspection.table_names()
-        if 'analyzer_internetcheckhistory' not in tables:
+        tables = set(connection.introspection.table_names())
+        required = {'analyzer_comparisonhistory', 'analyzer_internetcheckhistory'}
+        if not required.issubset(tables):
             call_command('migrate', '--noinput', verbosity=0)
         _migrated = True
 

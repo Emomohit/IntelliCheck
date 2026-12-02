@@ -19,18 +19,16 @@ Document contents are never logged.
 
 import logging
 import re
-import threading
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import requests
 from django.conf import settings
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
 from . import gemini_service
 from .gemini_service import CLASSIFICATIONS, GeminiError
+from .similarity import ENGLISH_STOP_WORDS, TfidfVectorizer, cosine_similarity
 from .web_sources import (
     RobotsCache, SkipSource, fetch_source, normalize_url, domain_of,
 )
@@ -223,6 +221,11 @@ def match_source(doc_units, source):
 
 # --------------------------------------------------------------- pipeline
 
+FATAL_DISCOVERY_KINDS = {
+    'missing_key', 'invalid_key', 'sdk_missing', 'model_not_found', 'invalid_cse_key',
+}
+
+
 def _discover_sources(excerpts, client):
     """Discover candidate source URLs for selected excerpts.
 
@@ -246,6 +249,8 @@ def _discover_sources(excerpts, client):
             url_titles.setdefault(item['url'], item['title'])
         remaining = excerpts[1:]
     except GeminiError as exc:
+        if exc.kind in FATAL_DISCOVERY_KINDS:
+            raise
         errors.append(exc)
         remaining = excerpts[1:]
 
@@ -278,18 +283,10 @@ def _fetch_sources(urls):
     """Fetch discovered pages politely. Returns (sources, skipped)."""
     robots_session = requests.Session()
     robots = RobotsCache(robots_session, settings.SOURCE_FETCH_TIMEOUT_SECONDS)
-    robots_lock = threading.Lock()
-
-    class LockedRobots:
-        def allowed(self, url):
-            with robots_lock:
-                return robots.allowed(url)
-
-    locked = LockedRobots()
 
     def run(item):
         with requests.Session() as session:
-            return fetch_source(item['url'], session=session, robots=locked)
+            return fetch_source(item['url'], session=session, robots=robots)
 
     sources, skipped, seen, per_domain = [], [], set(), Counter()
     limit = settings.INTERNET_CHECK_MAX_SOURCES

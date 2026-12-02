@@ -17,7 +17,6 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / '.env')
-FILEVERITY_API_KEY = os.getenv('FILEVERITY_API_KEY')  # legacy, no longer used
 
 
 def _env_int(name, default):
@@ -39,12 +38,12 @@ INTERNET_CHECK_MAX_EXCERPTS = _env_int('INTERNET_CHECK_MAX_EXCERPTS', 6)
 INTERNET_CHECK_MAX_SOURCES = _env_int('INTERNET_CHECK_MAX_SOURCES', 12)
 SOURCE_FETCH_TIMEOUT_SECONDS = _env_int('SOURCE_FETCH_TIMEOUT_SECONDS', 12)
 
-# Upload validation
-MAX_UPLOAD_SIZE_MB = _env_int('MAX_UPLOAD_SIZE_MB', 10)
-DATA_UPLOAD_MAX_MEMORY_SIZE = (MAX_UPLOAD_SIZE_MB + 2) * 1024 * 1024
-
 IS_VERCEL = bool(os.getenv('VERCEL'))
 FASTAPI_URL = (os.getenv('FASTAPI_URL') or '').strip()
+
+# Upload validation (Vercel serverless functions cap request bodies at 4.5 MB)
+MAX_UPLOAD_SIZE_MB = _env_int('MAX_UPLOAD_SIZE_MB', 4 if IS_VERCEL else 10)
+DATA_UPLOAD_MAX_MEMORY_SIZE = (MAX_UPLOAD_SIZE_MB + 2) * 1024 * 1024
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
@@ -70,6 +69,16 @@ CSRF_TRUSTED_ORIGINS = _env_csrf or (
 
 if IS_VERCEL:
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'same-origin'
+    X_FRAME_OPTIONS = 'DENY'
 
 
 # Application definition
@@ -171,8 +180,9 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+if DEBUG:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }

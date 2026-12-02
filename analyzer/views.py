@@ -1,15 +1,17 @@
 
 import logging
 import os
+import re
 import requests
 from io import BytesIO
-from datetime import datetime
+from datetime import datetime, timezone
 from xml.sax.saxutils import escape
 from .models import ComparisonHistory, InternetCheckHistory
 from django.conf import settings
+from django.core import signing
 from django.shortcuts import render, get_object_or_404
 from django.http import HttpResponse
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from reportlab.lib.pagesizes import A4
 from reportlab.platypus import (
     SimpleDocTemplate,
@@ -23,10 +25,12 @@ from reportlab.lib import colors
 
 from .utils import extract_text, validate_upload, sanitize_filename
 from .internet_check import run_internet_check
+from .similarity import compare_texts
 from . import gemini_service
 from .gemini_service import GeminiError
 
 logger = logging.getLogger(__name__)
+_XML_INVALID_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]')
 
 def home(request):
     return render(request, 'home.html')
@@ -36,13 +40,7 @@ def _compare_documents_service(text1, text2):
     """Call FastAPI over HTTP locally, or in-process on Vercel serverless."""
     fastapi_url = getattr(settings, 'FASTAPI_URL', '')
     if not fastapi_url and os.getenv('VERCEL'):
-        from fastapi import HTTPException
-        from fastapi_service.main import DocumentRequest, compare_documents
-
-        try:
-            return compare_documents(DocumentRequest(document1=text1, document2=text2))
-        except HTTPException as exc:
-            raise ValueError(exc.detail)
+        return compare_texts(text1, text2)
 
     target_url = fastapi_url or 'http://127.0.0.1:8001/compare'
     response = requests.post(
@@ -53,10 +51,21 @@ def _compare_documents_service(text1, text2):
         },
         timeout=60
     )
-    response.raise_for_status()
+    try:
+        response.raise_for_status()
+    except requests.HTTPError as exc:
+        if 400 <= response.status_code < 500:
+            detail = None
+            try:
+                detail = response.json().get('detail')
+            except ValueError:
+                detail = None
+            raise ValueError(detail or "Documents do not contain enough meaningful text.") from exc
+        raise
     return response.json()
 
 
+@require_http_methods(["GET", "POST"])
 def plagiarism_check(request):
     similarity_percentage = None
     sentence_matches = []
@@ -83,18 +92,15 @@ def plagiarism_check(request):
                 else:
                     result = _compare_documents_service(text1, text2)
 
-                    similarity_percentage = result.get(
-                        'similarity_percentage'
-                    )
+                    similarity_percentage = float(result.get('similarity_percentage'))
+                    sentence_matches = result.get('sentence_matches') or []
 
-                    sentence_matches = result.get (
-                        'sentence_matches', []
-                    )
                     ComparisonHistory.objects.create(
-                    document1_name=sanitize_filename(file1.name),
-                    document2_name=sanitize_filename(file2.name),
-                    similarity_percentage=similarity_percentage,
-                    total_matches=len(sentence_matches))
+                        document1_name=sanitize_filename(file1.name),
+                        document2_name=sanitize_filename(file2.name),
+                        similarity_percentage=similarity_percentage,
+                        total_matches=len(sentence_matches),
+                    )
 
             except requests.RequestException:
                 error = "Could not connect to FastAPI. Check whether the API server is running."
@@ -109,7 +115,8 @@ def plagiarism_check(request):
     return render(request, 'check.html', {
         'similarity_percentage': similarity_percentage,
         'sentence_matches': sentence_matches,
-        'error': error
+        'error': error,
+        'max_upload_mb': settings.MAX_UPLOAD_SIZE_MB,
     })
 
 
@@ -235,6 +242,7 @@ def download_report(request):
     except (ValueError, TypeError):
         return HttpResponse("Invalid report data.", status=400)
 
+@require_GET
 def comparison_history(request):
     history = ComparisonHistory.objects.all()
 
@@ -247,6 +255,7 @@ def internet_plagiarism_check(request):
     result = None
     error = None
     record_id = None
+    report_token = None
 
     if request.method == 'POST':
         file = request.FILES.get('document')
@@ -262,6 +271,18 @@ def internet_plagiarism_check(request):
 
                 result = run_internet_check(text, filename)
 
+                details = {
+                    'exact_words': result['exact_words'],
+                    'near_exact_words': result['near_exact_words'],
+                    'excerpts_searched': result['excerpts_searched'],
+                    'sources_discovered': result['sources_discovered'],
+                    'sources_checked_list': result['sources_checked'],
+                    'sources_skipped': len(result['sources_skipped']),
+                    'ai_classification_used': result['ai_classification_used'],
+                    'search_provider': result.get('search_provider', ''),
+                    'warnings': result['warnings'],
+                }
+
                 record = InternetCheckHistory.objects.create(
                     document_name=filename,
                     estimated_percentage=result['estimated_percentage'],
@@ -274,20 +295,31 @@ def internet_plagiarism_check(request):
                     matching_sources_count=len(result['matching_sources']),
                     sources=result['matching_sources'],
                     matches=result['matches'],
-                    details={
-                        'exact_words': result['exact_words'],
-                        'near_exact_words': result['near_exact_words'],
-                        'excerpts_searched': result['excerpts_searched'],
-                        'sources_discovered': result['sources_discovered'],
-                        'sources_checked_list': result['sources_checked'],
-                        'sources_skipped': len(result['sources_skipped']),
-                        'ai_classification_used': result['ai_classification_used'],
-                        'search_provider': result.get('search_provider', ''),
-                        'warnings': result['warnings'],
-                    },
+                    details=details,
                     model_name=result['model'][:100],
                 )
                 record_id = record.id
+                report_token = signing.dumps(
+                    {
+                        'pk': record.id,
+                        'document_name': record.document_name,
+                        'created_at': record.created_at.astimezone(timezone.utc).strftime('%d-%m-%Y %H:%M'),
+                        'estimated_percentage': record.estimated_percentage,
+                        'exact_percentage': record.exact_percentage,
+                        'paraphrased_percentage': record.paraphrased_percentage,
+                        'total_words': record.total_words,
+                        'matched_words': record.matched_words,
+                        'paraphrased_words': record.paraphrased_words,
+                        'sources_checked': record.sources_checked,
+                        'matching_sources_count': record.matching_sources_count,
+                        'sources': record.sources,
+                        'matches': record.matches,
+                        'details': details,
+                        'model_name': record.model_name,
+                    },
+                    salt='internet-report',
+                    compress=True,
+                )
 
             except GeminiError as e:
                 error = e.user_message
@@ -303,6 +335,7 @@ def internet_plagiarism_check(request):
         'result': result,
         'error': error,
         'record_id': record_id,
+        'report_token': report_token,
         'gemini_configured': gemini_service.is_configured(),
         'cse_configured': gemini_service.is_cse_configured(),
         'max_upload_mb': settings.MAX_UPLOAD_SIZE_MB,
@@ -312,12 +345,18 @@ def internet_plagiarism_check(request):
 @require_GET
 def internet_check_history(request):
     history = InternetCheckHistory.objects.all()
+    for item in history:
+        item.safe_sources = [
+            {**s, 'safe_url': _safe_http_url(s.get('url'))}
+            for s in (item.sources or [])
+        ]
     return render(request, 'internet_history.html', {'history': history})
 
 
 def _p(text):
-    """Escape text for ReportLab Paragraph markup."""
-    return escape(str(text or ''), {'"': '&quot;'})
+    """Escape text for ReportLab Paragraph markup, stripping XML-invalid control chars."""
+    cleaned = _XML_INVALID_RE.sub('', str(text or ''))
+    return escape(cleaned, {'"': '&quot;'})
 
 
 def _safe_http_url(url):
@@ -333,10 +372,8 @@ def _pdf_link(url):
     return f'<link href="{escaped}" color="blue">{escaped}</link>'
 
 
-@require_GET
-def internet_report(request, pk):
-    record = get_object_or_404(InternetCheckHistory, pk=pk)
-    details = record.details or {}
+def _build_internet_report_pdf(data, filename):
+    details = data.get('details') or {}
 
     buffer = BytesIO()
     pdf = SimpleDocTemplate(
@@ -352,8 +389,8 @@ def internet_report(request, pk):
     content.append(Paragraph("<b>IntelliCheck - Internet Plagiarism Report</b>", styles['Title']))
     content.append(Paragraph(
         f"Report generated: {datetime.now().strftime('%d-%m-%Y %H:%M:%S')}<br/>"
-        f"Check performed: {record.created_at.strftime('%d-%m-%Y %H:%M')} (UTC)<br/>"
-        f"Document: {_p(record.document_name)}",
+        f"Check performed: {_p(data.get('created_at'))} (UTC)<br/>"
+        f"Document: {_p(data.get('document_name'))}",
         styles['Normal']
     ))
     content.append(Spacer(1, 16))
@@ -361,15 +398,15 @@ def internet_report(request, pk):
     content.append(Paragraph("<b>Summary</b>", styles['Heading2']))
     summary = [
         ["Metric", "Result"],
-        ["Estimated plagiarism (all matches)", f"{record.estimated_percentage}%"],
-        ["Exact / near-exact matched content", f"{record.exact_percentage}%"],
-        ["Paraphrased similarity", f"{record.paraphrased_percentage}%"],
-        ["Words checked", str(record.total_words)],
-        ["Matched words (exact + near-exact)", str(record.matched_words)],
-        ["Paraphrased words", str(record.paraphrased_words)],
+        ["Estimated plagiarism (all matches)", f"{data.get('estimated_percentage', 0)}%"],
+        ["Exact / near-exact matched content", f"{data.get('exact_percentage', 0)}%"],
+        ["Paraphrased similarity", f"{data.get('paraphrased_percentage', 0)}%"],
+        ["Words checked", str(data.get('total_words', 0))],
+        ["Matched words (exact + near-exact)", str(data.get('matched_words', 0))],
+        ["Paraphrased words", str(data.get('paraphrased_words', 0))],
         ["Excerpts searched on the web", str(details.get('excerpts_searched', '-'))],
-        ["Sources discovered / fetched and compared", f"{details.get('sources_discovered', '-')} / {record.sources_checked}"],
-        ["Sources with matches", str(record.matching_sources_count)],
+        ["Sources discovered / fetched and compared", f"{details.get('sources_discovered', '-')} / {data.get('sources_checked', 0)}"],
+        ["Sources with matches", str(data.get('matching_sources_count', 0))],
     ]
     table = Table(summary, colWidths=[270, 200])
     table.setStyle(TableStyle([
@@ -382,9 +419,10 @@ def internet_report(request, pk):
     content.append(table)
     content.append(Spacer(1, 16))
 
+    sources = data.get('sources') or []
     content.append(Paragraph("<b>Matching Sources</b>", styles['Heading2']))
-    if record.sources:
-        for i, s in enumerate(record.sources, start=1):
+    if sources:
+        for i, s in enumerate(sources, start=1):
             content.append(Paragraph(
                 f"<b>{i}. {_p(s.get('title'))}</b> ({_p(s.get('domain'))})<br/>"
                 f"{_pdf_link(s.get('url'))}<br/>"
@@ -396,9 +434,10 @@ def internet_report(request, pk):
         content.append(Paragraph("No matching source found in the sources checked.", styles['Normal']))
     content.append(Spacer(1, 12))
 
+    matches = data.get('matches') or []
     content.append(Paragraph("<b>Matching Passages</b>", styles['Heading2']))
-    if record.matches:
-        for i, m in enumerate(record.matches, start=1):
+    if matches:
+        for i, m in enumerate(matches, start=1):
             content.append(Paragraph(
                 f"<b>Match {i}: {_p(m.get('classification_label'))}</b> "
                 f"- confidence {_p(m.get('confidence'))}%, text overlap {_p(m.get('overlap'))}%",
@@ -431,7 +470,7 @@ def internet_report(request, pk):
         "a complete or exhaustive scan of the internet, and pages that are private, paywalled, "
         "not indexed or not found are not included. A low score does not guarantee originality, "
         "and matches (including properly quoted and cited text) should be reviewed by a person. "
-        f"Model used for classification: {_p(record.model_name)}.",
+        f"Model used for classification: {_p(data.get('model_name'))}.",
         small
     ))
     content.append(Spacer(1, 12))
@@ -444,8 +483,43 @@ def internet_report(request, pk):
     buffer.seek(0)
 
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
-    response['Content-Disposition'] = (
-        f'attachment; filename="IntelliCheck_Internet_Report_{record.pk}.pdf"'
-    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
     return response
+
+
+@require_GET
+def internet_report(request, pk):
+    record = get_object_or_404(InternetCheckHistory, pk=pk)
+    data = {
+        'document_name': record.document_name,
+        'created_at': record.created_at.strftime('%d-%m-%Y %H:%M'),
+        'estimated_percentage': record.estimated_percentage,
+        'exact_percentage': record.exact_percentage,
+        'paraphrased_percentage': record.paraphrased_percentage,
+        'total_words': record.total_words,
+        'matched_words': record.matched_words,
+        'paraphrased_words': record.paraphrased_words,
+        'sources_checked': record.sources_checked,
+        'matching_sources_count': record.matching_sources_count,
+        'sources': record.sources,
+        'matches': record.matches,
+        'details': record.details,
+        'model_name': record.model_name,
+    }
+    return _build_internet_report_pdf(data, f"IntelliCheck_Internet_Report_{record.pk}.pdf")
+
+
+@require_POST
+def internet_report_download(request):
+    token = request.POST.get('report_token') or ''
+    try:
+        data = signing.loads(token, salt='internet-report', max_age=86400)
+        if not isinstance(data, dict):
+            raise ValueError("Invalid report payload")
+    except (signing.BadSignature, ValueError, TypeError):
+        return HttpResponse("Report link expired or invalid. Please re-run the check.", status=400)
+
+    pk = data.get('pk')
+    suffix = f"_{int(pk)}" if isinstance(pk, int) else ""
+    return _build_internet_report_pdf(data, f"IntelliCheck_Internet_Report{suffix}.pdf")
 

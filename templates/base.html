@@ -35,7 +35,18 @@
 
         .nav-link {
             color: #e2e8f0 !important;
-            margin-left: 20px;
+        }
+
+        @media (min-width: 992px) {
+            .nav-link {
+                margin-left: 20px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .navbar {
+                padding: 12px 4%;
+            }
         }
 
         .nav-link:hover,

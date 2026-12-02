@@ -8,7 +8,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from docx import Document
 
-from analyzer import gemini_service, internet_check, web_sources
+from analyzer import gemini_service, internet_check, similarity, web_sources
 from analyzer.models import ComparisonHistory, InternetCheckHistory
 from analyzer.utils import extract_text, sanitize_filename, validate_upload
 
@@ -404,3 +404,125 @@ class GeminiAndInternetCheckTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "No matching source found in the sources checked")
         self.assertContains(resp, "does not guarantee")
+
+    def test_discover_sources_fails_fast_on_fatal_error(self):
+        with patch(
+            "analyzer.internet_check.gemini_service.search_sources_for_excerpt",
+            side_effect=gemini_service.GeminiError("Invalid API key", kind="invalid_key"),
+        ) as mock_search:
+            with self.assertRaises(gemini_service.GeminiError):
+                internet_check._discover_sources(["excerpt one", "excerpt two", "excerpt three"], client=MagicMock())
+            self.assertEqual(mock_search.call_count, 1)
+
+
+class AuditFixesTests(TestCase):
+    def test_pure_python_similarity_and_stopword_handling(self):
+        same = similarity.compare_texts(SAMPLE_TEXT, SAMPLE_TEXT)
+        self.assertEqual(same["similarity_percentage"], 100.0)
+        self.assertEqual(same["total_matches"], 3)
+
+        different = similarity.compare_texts(SAMPLE_PARAGRAPH_1, SAMPLE_PARAGRAPH_2)
+        self.assertLess(different["similarity_percentage"], 30.0)
+        self.assertEqual(different["total_matches"], 0)
+
+        with self.assertRaises(ValueError):
+            similarity.compare_texts("the and or but if", "to of in on")
+
+    @patch("analyzer.views.requests.post")
+    def test_fastapi_400_detail_shown_and_zero_sentence_match_has_pdf_download(self, mock_post):
+        import requests as req_lib
+
+        bad_resp = MagicMock(status_code=400)
+        bad_resp.json.return_value = {"detail": "Documents do not contain enough meaningful text."}
+        bad_resp.raise_for_status.side_effect = req_lib.HTTPError(response=bad_resp)
+        mock_post.return_value = bad_resp
+
+        f1 = make_uploaded("a.txt", SAMPLE_TEXT.encode("utf-8"), "text/plain")
+        f2 = make_uploaded("b.txt", SAMPLE_TEXT.encode("utf-8"), "text/plain")
+        err_resp = self.client.post(reverse("plagiarism_check"), {"document1": f1, "document2": f2})
+        self.assertContains(err_resp, "Documents do not contain enough meaningful text.")
+        self.assertNotContains(err_resp, "Could not connect to FastAPI")
+
+        ok_resp = MagicMock(status_code=200)
+        ok_resp.raise_for_status.return_value = None
+        ok_resp.json.return_value = {"similarity_percentage": 18.5, "sentence_matches": []}
+        mock_post.return_value = ok_resp
+
+        f3 = make_uploaded("c.txt", SAMPLE_TEXT.encode("utf-8"), "text/plain")
+        f4 = make_uploaded("d.txt", SAMPLE_TEXT.encode("utf-8"), "text/plain")
+        res = self.client.post(reverse("plagiarism_check"), {"document1": f3, "document2": f4})
+        self.assertContains(res, "18.5%")
+        self.assertContains(res, "Download PDF Report")
+
+    def test_pdf_reports_strip_xml_control_chars_and_stateless_download_works(self):
+        pdf_resp = self.client.post(
+            reverse("download_report"),
+            {
+                "similarity_percentage": "50.0",
+                "total_matches": "1",
+                "matches": ["Doc1:\x00\x0c Form feed & <tag> control\x07 char"],
+            },
+        )
+        self.assertEqual(pdf_resp.status_code, 200)
+        self.assertTrue(pdf_resp.content.startswith(b"%PDF-"))
+
+        record = InternetCheckHistory.objects.create(
+            document_name="ctrl\x0c.pdf",
+            estimated_percentage=25.0,
+            exact_percentage=25.0,
+            total_words=100,
+            matched_words=25,
+            sources_checked=1,
+            matching_sources_count=1,
+            sources=[{"title": "Source\x00", "domain": "example.org", "url": "https://example.org/p", "matched_words": 25, "match_count": 1}],
+            matches=[{
+                "classification_label": "Exact match",
+                "confidence": 95,
+                "overlap": 100,
+                "document_excerpt": "Excerpt\x0c with control\x00 bytes",
+                "source_excerpt": "Excerpt\x0b from source",
+                "url": "https://example.org/p",
+                "explanation": "Matches\x07 source.",
+            }],
+            model_name="gemini-3.5-flash-lite",
+        )
+        rec_pdf = self.client.get(reverse("internet_report", args=[record.pk]))
+        self.assertEqual(rec_pdf.status_code, 200)
+        self.assertTrue(rec_pdf.content.startswith(b"%PDF-"))
+
+        from django.core import signing
+        token = signing.dumps(
+            {
+                "pk": 999,
+                "document_name": "stateless.pdf",
+                "created_at": "03-12-2026 01:00",
+                "estimated_percentage": 25.0,
+                "exact_percentage": 25.0,
+                "paraphrased_percentage": 0.0,
+                "total_words": 100,
+                "matched_words": 25,
+                "paraphrased_words": 0,
+                "sources_checked": 1,
+                "matching_sources_count": 1,
+                "sources": record.sources,
+                "matches": record.matches,
+                "details": {"excerpts_searched": 1, "sources_discovered": 1, "warnings": []},
+                "model_name": "gemini-3.5-flash-lite",
+            },
+            salt="internet-report",
+        )
+        stateless_pdf = self.client.post(reverse("internet_report_download"), {"report_token": token})
+        self.assertEqual(stateless_pdf.status_code, 200)
+        self.assertTrue(stateless_pdf.content.startswith(b"%PDF-"))
+
+        bad_dl = self.client.post(reverse("internet_report_download"), {"report_token": "tampered"})
+        self.assertEqual(bad_dl.status_code, 400)
+
+    def test_internet_history_blocks_unsafe_javascript_urls(self):
+        InternetCheckHistory.objects.create(
+            document_name="xss.txt",
+            sources=[{"title": "Bad", "domain": "bad.test", "url": "javascript:alert(1)", "matched_words": 5, "match_count": 1}],
+        )
+        hist = self.client.get(reverse("internet_check_history"))
+        self.assertEqual(hist.status_code, 200)
+        self.assertNotContains(hist, "javascript:alert(1)")

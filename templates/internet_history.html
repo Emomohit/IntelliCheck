@@ -36,6 +36,16 @@
         background: #1e326d;
         color: #ffffff;
     }
+
+    @media (max-width: 576px) {
+        .history-wrap {
+            margin: 24px auto 40px;
+        }
+
+        .history-card {
+            padding: 16px;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -82,13 +92,17 @@
             </div>
         </div>
 
-        {% if item.sources %}
+        {% if item.safe_sources %}
         <div class="small mt-2">
             <strong>Matching Sources:</strong>
             <ul class="mb-0 mt-1">
-                {% for src in item.sources %}
+                {% for src in item.safe_sources %}
                 <li>
-                    <a href="{{ src.url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>
+                    {% if src.safe_url %}
+                    <a href="{{ src.safe_url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>
+                    {% else %}
+                    <span>{{ src.title }}</span>
+                    {% endif %}
                     <span class="text-secondary">({{ src.domain }} · {{ src.matched_words }} words)</span>
                 </li>
                 {% endfor %}

@@ -24,7 +24,8 @@ import time
 
 import requests
 from django.conf import settings
-from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+from .similarity import ENGLISH_STOP_WORDS
 
 logger = logging.getLogger(__name__)
 
@@ -70,11 +71,12 @@ def _get_client():
     try:
         from google import genai
         from google.genai import types
-    except ImportError:
+    except ImportError as exc:
         raise GeminiConfigError(
-            "The Google Gen AI SDK is not installed. Run: pip install google-genai",
+            "The Google Gen AI SDK is unavailable in this Python environment. "
+            "Ensure google-genai is installed and supported by the runtime.",
             kind='sdk_missing',
-        )
+        ) from exc
     # Disable long internal retry backoff on 429/503 so quota errors surface immediately.
     return genai.Client(
         api_key=settings.GEMINI_API_KEY,

@@ -1,0 +1,18 @@
+# Never upload local secrets, virtual environments, caches, or local SQLite DBs
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+env/
+db.sqlite3
+*.sqlite3
+media/
+reports/
+staticfiles/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.git/
+.vscode/
+.idea/

@@ -6,14 +6,14 @@
 
 <style>
     .hero {
-        padding: 90px 20px;
+        padding: clamp(56px, 8vw, 90px) 20px;
         text-align: center;
         background: linear-gradient(135deg, #101b3d, #263f80);
         color: white;
     }
 
     .hero h1 {
-        font-size: 48px;
+        font-size: clamp(2rem, 5vw, 3rem);
         font-weight: 800;
         margin-bottom: 20px;
     }
@@ -37,6 +37,17 @@
         border-radius: 9px;
         text-decoration: none;
         font-weight: 600;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .hero-btn:hover {
+        color: white;
+        opacity: 0.92;
+        transform: translateY(-1px);
+    }
+
+    .hero-btn-internet {
+        background: #059669;
     }
 
     .features {
@@ -77,12 +88,14 @@
             and maintain originality.
         </p>
 
-        <a href="/check/" class="hero-btn">
-            Start Checking →
-        </a>
-        <a href="/internet-check/" class="hero-btn" style="background: #059669; margin-left: 10px;">
-    🌐 Check Internet Plagiarism →
-</a>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+            <a href="{% url 'plagiarism_check' %}" class="hero-btn">
+                Start Checking →
+            </a>
+            <a href="{% url 'internet_plagiarism_check' %}" class="hero-btn hero-btn-internet">
+                🌐 Check Internet Plagiarism →
+            </a>
+        </div>
     </div>
 </section>
 

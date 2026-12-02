@@ -60,11 +60,28 @@
     background: #1d4ed8;
 }
 
+.download-btn {
+    background: #101b3d;
+    color: #ffffff;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 8px;
+    font-weight: 600;
+    margin-top: 10px;
+    display: inline-block;
+}
+
+.download-btn:hover {
+    background: #1e326d;
+    color: #ffffff;
+}
+
 .result-card {
     background: white;
     border-radius: 12px;
     padding: 25px;
     margin-top: 25px;
+    box-shadow: 0 4px 18px rgba(16, 27, 61, 0.05);
 }
 
 .match-item {
@@ -88,6 +105,22 @@
     height: 18px;
     border-radius: 10px;
     overflow: hidden;
+    accent-color: #2563eb;
+}
+
+@media (max-width: 576px) {
+    .check-section {
+        margin: 28px auto;
+        padding: 14px;
+    }
+
+    .upload-box {
+        padding: 28px 18px;
+    }
+
+    .result-card {
+        padding: 18px;
+    }
 }
 </style>
 
@@ -108,17 +141,18 @@
         <h4>Compare Two Documents</h4>
 
         <p class="text-secondary">
-            Supported formats: PDF, DOCX and TXT
+            Supported formats: PDF, DOCX and TXT (maximum {{ max_upload_mb|default:10 }} MB per file)
         </p>
 
-        <form method="POST" enctype="multipart/form-data">
+        <form method="POST" enctype="multipart/form-data" id="docCompareForm">
 
             {% csrf_token %}
 
             <div class="document-input">
-                <label class="form-label">Document 1</label>
+                <label for="document1Input" class="form-label">Document 1</label>
 
                 <input
+                    id="document1Input"
                     type="file"
                     name="document1"
                     class="form-control"
@@ -128,9 +162,10 @@
             </div>
 
             <div class="document-input">
-                <label class="form-label">Document 2</label>
+                <label for="document2Input" class="form-label">Document 2</label>
 
                 <input
+                    id="document2Input"
                     type="file"
                     name="document2"
                     class="form-control"
@@ -139,9 +174,21 @@
                 >
             </div>
 
-            <button type="submit" class="check-btn">
+            <button type="submit" id="compareSubmitBtn" class="check-btn">
                 Check Plagiarism
             </button>
+
+            <div id="compareClientError" class="alert alert-danger mt-3 mb-0 text-start d-none" role="alert"></div>
+
+            <div id="compareLoadingIndicator" class="alert alert-info mt-3 mb-0 text-start d-none" role="status">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
+                    <div>
+                        <strong>Comparing documents...</strong>
+                        <div class="small">Extracting text and running sentence-level similarity analysis.</div>
+                    </div>
+                </div>
+            </div>
 
         </form>
     </div>
@@ -184,7 +231,8 @@
                 <progress
                     class="similarity-progress"
                     max="100"
-                    value="{{ similarity_percentage }}">
+                    value="{{ similarity_percentage }}"
+                    aria-label="Overall similarity percentage">
                 </progress>
 
                 <small class="text-secondary">
@@ -231,25 +279,6 @@
                     </div>
 
                 {% endfor %}
-                
-<form method="POST" action="{% url 'download_report' %}">
-    {% csrf_token %}
-
-    <input type="hidden" name="similarity_percentage"
-           value="{{ similarity_percentage }}">
-
-    <input type="hidden" name="total_matches"
-           value="{{ sentence_matches|length }}">
-
-    {% for match in sentence_matches %}
-        <input type="hidden" name="matches"
-               value="Document 1: {{ match.document1_sentence }} | Document 2: {{ match.document2_sentence }} | Similarity: {{ match.similarity_percentage }}%">
-    {% endfor %}
-
-    <button type="submit" class="download-btn">
-        Download PDF Report
-    </button>
-</form>
 
             {% else %}
 
@@ -259,10 +288,70 @@
 
             {% endif %}
 
+            <form method="POST" action="{% url 'download_report' %}" class="mt-3">
+                {% csrf_token %}
+
+                <input type="hidden" name="similarity_percentage"
+                       value="{{ similarity_percentage }}">
+
+                <input type="hidden" name="total_matches"
+                       value="{{ sentence_matches|length }}">
+
+                {% for match in sentence_matches %}
+                    <input type="hidden" name="matches"
+                           value="Document 1: {{ match.document1_sentence }} | Document 2: {{ match.document2_sentence }} | Similarity: {{ match.similarity_percentage }}%">
+                {% endfor %}
+
+                <button type="submit" class="download-btn">
+                    Download PDF Report
+                </button>
+            </form>
+
         </div>
 
     {% endif %}
 
 </div>
 
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const form = document.getElementById('docCompareForm');
+        const btn = document.getElementById('compareSubmitBtn');
+        const loader = document.getElementById('compareLoadingIndicator');
+        const clientErr = document.getElementById('compareClientError');
+        const doc1 = document.getElementById('document1Input');
+        const doc2 = document.getElementById('document2Input');
+        const maxBytes = {{ max_upload_mb|default:10 }} * 1024 * 1024;
+        if (!form || !btn || !loader) return;
+
+        window.addEventListener('pageshow', function () {
+            btn.disabled = false;
+            btn.textContent = 'Check Plagiarism';
+            loader.classList.add('d-none');
+        });
+
+        form.addEventListener('submit', function (event) {
+            if (clientErr) {
+                clientErr.classList.add('d-none');
+                clientErr.textContent = '';
+            }
+            const f1 = doc1 && doc1.files ? doc1.files[0] : null;
+            const f2 = doc2 && doc2.files ? doc2.files[0] : null;
+            if (!f1 || !f2) return;
+
+            if ((f1.size > maxBytes || f2.size > maxBytes) && clientErr) {
+                event.preventDefault();
+                clientErr.textContent = 'Each file must be {{ max_upload_mb|default:10 }} MB or smaller.';
+                clientErr.classList.remove('d-none');
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = 'Comparing Documents...';
+            loader.classList.remove('d-none');
+        });
+    })();
+</script>
 {% endblock %}

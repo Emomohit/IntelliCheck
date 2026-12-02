@@ -9,4 +9,5 @@ urlpatterns = [
     path('internet-check/', views.internet_plagiarism_check, name='internet_plagiarism_check'),
     path('internet-history/', views.internet_check_history, name='internet_check_history'),
     path('internet-report/<int:pk>/', views.internet_report, name='internet_report'),
+    path('internet-report/download/', views.internet_report_download, name='internet_report_download'),
 ]
