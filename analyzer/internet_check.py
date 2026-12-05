@@ -305,7 +305,7 @@ def _discover_sources(excerpts, client):
         )
 
     if remaining:
-        with ThreadPoolExecutor(max_workers=3) as pool:
+        with ThreadPoolExecutor(max_workers=2) as pool:
             futures = [(idx, pool.submit(run, ex)) for idx, ex in remaining]
             for idx, future in futures:
                 try:

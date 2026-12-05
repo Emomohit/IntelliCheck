@@ -31,7 +31,7 @@ from .similarity import ENGLISH_STOP_WORDS
 
 logger = logging.getLogger(__name__)
 
-PUBLIC_API_USER_AGENT = "IntelliCheckBot/1.0 (plagiarism checker)"
+PUBLIC_API_USER_AGENT = "IntelliCheckBot/1.0 (https://intellicheck-bysiddhi.vercel.app; plagiarism checker)"
 
 
 class GeminiError(Exception):
@@ -289,38 +289,47 @@ def search_with_public_apis(excerpt):
         return {'urls': [], 'queries': [], 'provider': 'public_apis'}
 
     headers = {'User-Agent': PUBLIC_API_USER_AGENT}
-    timeout = min(settings.SOURCE_FETCH_TIMEOUT_SECONDS, 8)
+    timeout = min(settings.SOURCE_FETCH_TIMEOUT_SECONDS, 6)
 
-    def _wiki_search(host):
+    def _wiki_search(host, limit=4, allow_broad=True):
         results = []
-        for q in ([query, broad_query] if broad_query and broad_query != query else [query]):
-            resp = requests.get(
-                f"https://{host}/w/api.php",
-                params={
-                    'action': 'query',
-                    'generator': 'search',
-                    'gsrsearch': q,
-                    'gsrlimit': 4,
-                    'prop': 'info',
-                    'inprop': 'url',
-                    'format': 'json',
-                },
-                headers=headers,
-                timeout=timeout,
-            )
+        queries_to_try = [query, broad_query] if (allow_broad and broad_query and broad_query != query) else [query]
+        for q in queries_to_try:
+            resp = None
+            for attempt in range(2):
+                resp = requests.get(
+                    f"https://{host}/w/api.php",
+                    params={
+                        'action': 'query',
+                        'generator': 'search',
+                        'gsrsearch': q,
+                        'gsrlimit': limit,
+                        'prop': 'info',
+                        'inprop': 'url',
+                        'format': 'json',
+                    },
+                    headers=headers,
+                    timeout=timeout,
+                )
+                if resp.status_code in (429, 503) and attempt == 0:
+                    time.sleep(0.5)
+                    continue
+                break
             if resp.status_code == 200:
                 pages = (resp.json().get('query') or {}).get('pages') or {}
                 for page in sorted(pages.values(), key=lambda p: p.get('index', 999)):
                     results.append((page.get('fullurl'), page.get('title')))
                 if results:
                     break
+            else:
+                logger.warning("Wiki search %s returned HTTP %s", host, resp.status_code)
         return results
 
     def _search_wikipedia():
-        return _wiki_search("en.wikipedia.org")
+        return _wiki_search("en.wikipedia.org", limit=4, allow_broad=True)
 
     def _search_wikibooks():
-        return _wiki_search("en.wikibooks.org")[:2]
+        return _wiki_search("en.wikibooks.org", limit=2, allow_broad=False)
 
     def _search_openalex():
         oa = requests.get(
@@ -404,11 +413,17 @@ def search_with_public_apis(excerpt):
                 logger.warning("Public search %s parse failed (%s)", name, type(exc).__name__)
                 per_provider[name] = []
 
-    for name, _ in providers:
-        for url, title in per_provider.get(name, []):
-            if url and url not in seen:
-                seen.add(url)
-                urls.append({'url': url, 'title': str(title or '')[:300]})
+    # Interleave results across providers so Wikipedia, MDN, arXiv, OpenAlex, and Wikibooks
+    # each get represented in top slots before secondary matches from one source fill the queue.
+    max_items = max((len(per_provider.get(name, [])) for name, _ in providers), default=0)
+    for idx in range(max_items):
+        for name, _ in providers:
+            items = per_provider.get(name, [])
+            if idx < len(items):
+                url, title = items[idx]
+                if url and url not in seen:
+                    seen.add(url)
+                    urls.append({'url': url, 'title': str(title or '')[:300]})
 
     if failures == len(providers) and not urls:
         raise GeminiError(
