@@ -5,75 +5,133 @@
 {% block extra_css %}
 <style>
     .icheck-wrap {
-        max-width: 960px;
-        margin: 45px auto 60px;
-        padding: 0 16px;
+        max-width: 980px;
+        margin: 42px auto 64px;
+        padding: 0 18px;
     }
 
     .icheck-header h1 {
         font-weight: 800;
-        color: #101b3d;
+        color: var(--ic-navy);
+        font-size: clamp(1.8rem, 3.8vw, 2.5rem);
     }
 
     .upload-card {
         background: #ffffff;
-        border: 2px dashed #3b82f6;
-        border-radius: 15px;
+        border: 1px solid var(--ic-border);
+        border-radius: 20px;
         padding: 36px 28px;
-        box-shadow: 0 5px 25px rgba(16, 27, 61, 0.06);
+        box-shadow: var(--ic-shadow-md);
     }
 
-    .btn-navy {
-        background: #101b3d;
-        color: #ffffff;
-        border: none;
+    .dropzone-single {
+        background: #f8fafc;
+        border: 2px dashed #93c5fd;
+        border-radius: 16px;
+        padding: 24px 20px;
+        transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .dropzone-single:hover,
+    .dropzone-single.is-dragover {
+        border-color: #2563eb;
+        background: #eff6ff;
+    }
+
+    .dropzone-single.has-file {
+        border-style: solid;
+        border-color: #10b981;
+        background: #f0fdf4;
+    }
+
+    .file-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: #d1fae5;
+        color: #065f46;
+        font-size: 0.8rem;
         font-weight: 600;
     }
 
-    .btn-navy:hover {
-        background: #1e326d;
+    .btn-navy {
+        background: linear-gradient(135deg, #101b3d, #1e326d);
         color: #ffffff;
+        border: none;
+        font-weight: 600;
+        border-radius: 12px;
+        box-shadow: 0 8px 20px rgba(16, 27, 61, 0.2);
+        transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-navy:hover:not(:disabled) {
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 12px 26px rgba(16, 27, 61, 0.28);
     }
 
     .stat-card {
-        background: #ffffff;
+        background: #f8fafc;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
+        border-top: 3px solid #3b82f6;
+        border-radius: 14px;
         padding: 18px;
         height: 100%;
-        box-shadow: 0 3px 12px rgba(16, 27, 61, 0.04);
+    }
+
+    .stat-card.stat-accent-emerald {
+        border-top-color: #10b981;
+    }
+
+    .stat-card.stat-accent-indigo {
+        border-top-color: #6366f1;
+    }
+
+    .stat-card.stat-accent-amber {
+        border-top-color: #f59e0b;
     }
 
     .stat-value {
-        font-size: 1.75rem;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.85rem;
         font-weight: 800;
-        color: #101b3d;
+        color: var(--ic-navy);
+        margin: 4px 0;
     }
 
     .section-card {
         background: #ffffff;
-        border-radius: 14px;
-        padding: 26px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 18px rgba(16, 27, 61, 0.05);
+        border-radius: 18px;
+        padding: 28px;
+        border: 1px solid var(--ic-border);
+        box-shadow: var(--ic-shadow-md);
         margin-top: 24px;
     }
 
     .source-card {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
-        border-radius: 10px;
-        padding: 16px;
-        margin-bottom: 12px;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 14px;
         overflow-wrap: anywhere;
+        transition: border-color 0.15s ease;
+    }
+
+    .source-card:hover {
+        border-color: #bfdbfe;
     }
 
     .excerpt-box {
         background: #f8fafc;
         border-left: 4px solid #3b82f6;
-        border-radius: 6px;
-        padding: 12px 14px;
-        font-size: 0.94rem;
+        border-radius: 8px;
+        padding: 13px 15px;
+        font-size: 0.93rem;
+        line-height: 1.55;
         overflow-wrap: anywhere;
         height: 100%;
     }
@@ -87,6 +145,17 @@
         background: #eff6ff;
         border-left-color: #2563eb;
     }
+
+    @media (max-width: 576px) {
+        .icheck-wrap {
+            margin: 28px auto 44px;
+            padding: 0 14px;
+        }
+        .upload-card,
+        .section-card {
+            padding: 20px 16px;
+        }
+    }
 </style>
 {% endblock %}
 
@@ -94,19 +163,19 @@
 <div class="icheck-wrap">
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm">← Return Home</a>
-        <a href="{% url 'internet_check_history' %}" class="btn btn-outline-primary btn-sm">Internet Check History</a>
+        <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm rounded-3">← Return Home</a>
+        <a href="{% url 'internet_check_history' %}" class="btn btn-outline-primary btn-sm rounded-3">Internet Check History</a>
     </div>
 
     <div class="icheck-header text-center mb-4">
         <h1>Internet Plagiarism Checker</h1>
         <p class="text-secondary mb-0">
-            Search publicly indexed web pages for matching and paraphrased passages using Gemini AI and web search.
+            Search publicly indexed sources for exact, near-exact, and paraphrased passages using Gemini AI.
         </p>
     </div>
 
     {% if not gemini_configured %}
-    <div class="alert alert-warning mb-4" role="alert">
+    <div class="alert alert-warning rounded-4 mb-4" role="alert">
         <strong>Configuration needed:</strong> <code>GEMINI_API_KEY</code> is not set in the project's
         <code>.env</code> file. See <code>.env.example</code> in the project root, add your key to <code>.env</code>,
         and restart the Django server before running an internet check.
@@ -114,19 +183,28 @@
     {% endif %}
 
     <div class="upload-card">
-        <div class="text-center mb-3">
-            <div style="font-size: 42px;">🌐</div>
-            <h4 class="fw-bold mb-1">Upload a Document to Check Online Sources</h4>
+        <div class="text-center mb-4">
+            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle rounded-pill px-3 py-2 mb-2">
+                PDF · DOCX · TXT (min 50 words · max {{ max_upload_mb|default:10 }} MB)
+            </span>
+            <h4 class="fw-bold mb-1" style="color: var(--ic-navy);">Upload a Document to Check Online Sources</h4>
             <p class="text-secondary small mb-0">
-                Supported formats: PDF, DOCX, TXT (minimum 50 words, maximum {{ max_upload_mb|default:10 }} MB)
+                Respects <code>robots.txt</code> and checks publicly accessible pages only.
             </p>
         </div>
 
-        <form method="POST" enctype="multipart/form-data" id="internetCheckForm" class="mx-auto" style="max-width: 540px;">
+        <form method="POST" enctype="multipart/form-data" id="internetCheckForm" class="mx-auto" style="max-width: 580px;">
             {% csrf_token %}
 
-            <div class="mb-3">
-                <label for="documentInput" class="form-label fw-semibold">Select Document</label>
+            <div class="dropzone-single mb-3" id="internetDropzone">
+                <label for="documentInput" class="form-label fw-semibold d-flex align-items-center gap-2">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="2" y1="12" x2="22" y2="12"/>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                    </svg>
+                    Select Document
+                </label>
                 <input
                     id="documentInput"
                     type="file"
@@ -135,17 +213,18 @@
                     accept=".pdf,.docx,.txt"
                     required
                 >
+                <div class="file-pill d-none" id="internetFileMeta"></div>
             </div>
 
             <div class="d-grid">
-                <button type="submit" id="submitBtn" class="btn btn-navy btn-lg">
+                <button type="submit" id="submitBtn" class="btn btn-navy btn-lg py-3">
                     Check Internet Plagiarism
                 </button>
             </div>
 
             <div id="clientSizeError" class="alert alert-danger mt-3 mb-0 d-none" role="alert"></div>
 
-            <div id="loadingIndicator" class="alert alert-info mt-3 mb-0 d-none" role="status">
+            <div id="loadingIndicator" class="alert alert-info mt-3 mb-0 d-none rounded-3" role="status">
                 <div class="d-flex align-items-center gap-3">
                     <div class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></div>
                     <div>
@@ -158,7 +237,7 @@
     </div>
 
     {% if error %}
-    <div class="alert alert-danger mt-4" role="alert">
+    <div class="alert alert-danger mt-4 rounded-4 shadow-sm" role="alert">
         <strong>Unable to complete check:</strong> {{ error }}
     </div>
     {% endif %}
@@ -167,8 +246,10 @@
     <div class="section-card">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
             <div>
-                <span class="badge bg-primary mb-2">Estimated Result (Discovered Public Sources)</span>
-                <h3 class="fw-bold mb-1">{{ result.filename }}</h3>
+                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill px-3 py-1 mb-2">
+                    Estimated Result (Discovered Public Sources)
+                </span>
+                <h3 class="fw-bold mb-1" style="color: var(--ic-navy);">{{ result.filename }}</h3>
                 <div class="text-secondary small">Checked at {{ result.checked_at }}</div>
             </div>
             <div class="d-flex flex-wrap gap-2">
@@ -176,29 +257,29 @@
                 <form method="POST" action="{% url 'internet_report_download' %}" class="d-inline">
                     {% csrf_token %}
                     <input type="hidden" name="report_token" value="{{ report_token }}">
-                    <button type="submit" class="btn btn-navy">
+                    <button type="submit" class="btn btn-navy px-3 py-2">
                         Download PDF Report
                     </button>
                 </form>
                 {% elif record_id %}
-                <a href="{% url 'internet_report' record_id %}" class="btn btn-navy">
+                <a href="{% url 'internet_report' record_id %}" class="btn btn-navy px-3 py-2">
                     Download PDF Report
                 </a>
                 {% endif %}
-                <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                <a href="{% url 'home' %}" class="btn btn-outline-secondary rounded-3">
                     Return Home
                 </a>
             </div>
         </div>
 
-        <div class="alert alert-secondary small mb-4">
+        <div class="alert alert-secondary small rounded-3 mb-4">
             <strong>Important:</strong> This score is an estimate based only on publicly discoverable pages retrieved
             for selected excerpts ({{ result.excerpts_searched }} excerpts searched; {{ result.sources_checked|length }} accessible
             page(s) compared), not an exhaustive scan of the entire internet.
         </div>
 
         {% if not result.matching_sources %}
-        <div class="alert alert-info mb-4">
+        <div class="alert alert-info rounded-3 mb-4">
             <strong>No matching source found in the sources checked.</strong>
             This does not guarantee the document is 0% free of plagiarism — private, unindexed, paywalled, or
             unretrieved pages were not checked.
@@ -216,14 +297,14 @@
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <div class="stat-card">
+                <div class="stat-card stat-accent-indigo">
                     <div class="text-secondary small fw-semibold">Words Checked</div>
                     <div class="stat-value">{{ result.total_words }}</div>
                     <div class="small text-secondary">Total words extracted</div>
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <div class="stat-card">
+                <div class="stat-card stat-accent-amber">
                     <div class="text-secondary small fw-semibold">Matched Words</div>
                     <div class="stat-value">{{ result.matched_words }}</div>
                     <div class="small text-secondary">
@@ -232,7 +313,7 @@
                 </div>
             </div>
             <div class="col-sm-6 col-lg-3">
-                <div class="stat-card">
+                <div class="stat-card stat-accent-emerald">
                     <div class="text-secondary small fw-semibold">Sources</div>
                     <div class="stat-value">{{ result.matching_sources|length }}</div>
                     <div class="small text-secondary">
@@ -246,7 +327,7 @@
             <span>Estimated Matched Content Breakdown</span>
             <span>{{ result.estimated_percentage }}% total</span>
         </div>
-        <div class="progress" style="height: 18px;" role="progressbar" aria-valuenow="{{ result.estimated_percentage }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress rounded-pill" style="height: 16px;" role="progressbar" aria-valuenow="{{ result.estimated_percentage }}" aria-valuemin="0" aria-valuemax="100">
             <div class="progress-bar bg-danger" style="width: {{ result.exact_percentage }}%;" title="Exact / Near-exact {{ result.exact_percentage }}%"></div>
             <div class="progress-bar bg-warning" style="width: {{ result.paraphrased_percentage }}%;" title="Paraphrased {{ result.paraphrased_percentage }}%"></div>
         </div>
@@ -256,7 +337,7 @@
         </div>
 
         {% if result.warnings %}
-        <div class="alert alert-warning mt-4 mb-0">
+        <div class="alert alert-warning mt-4 mb-0 rounded-3">
             <strong>Notes:</strong>
             <ul class="mb-0 mt-1">
                 {% for w in result.warnings %}
@@ -268,7 +349,10 @@
     </div>
 
     <div class="section-card">
-        <h4 class="fw-bold mb-3">Discovered Sources</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--ic-navy);">Discovered Sources</h4>
+            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ result.matching_sources|length }} matching</span>
+        </div>
         {% for source in result.matching_sources %}
         <div class="source-card">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
@@ -279,7 +363,7 @@
                         {{ source.url }}
                     </a>
                 </div>
-                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle rounded-pill px-3 py-2">
                     {{ source.matched_words }} words · {{ source.match_count }} passage(s)
                 </span>
             </div>
@@ -290,22 +374,25 @@
     </div>
 
     <div class="section-card">
-        <h4 class="fw-bold mb-3">Matching Excerpts</h4>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--ic-navy);">Matching Excerpts</h4>
+            <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ result.matches|length }} passage(s)</span>
+        </div>
         {% for match in result.matches %}
         <div class="source-card">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                <div>
+                <div class="d-flex flex-wrap align-items-center gap-1">
                     {% if match.classification == 'exact_match' %}
-                    <span class="badge bg-danger">{{ match.classification_label }}</span>
+                    <span class="badge bg-danger rounded-pill px-3 py-1">{{ match.classification_label }}</span>
                     {% elif match.classification == 'near_exact_match' %}
-                    <span class="badge bg-warning text-dark">{{ match.classification_label }}</span>
+                    <span class="badge bg-warning text-dark rounded-pill px-3 py-1">{{ match.classification_label }}</span>
                     {% else %}
-                    <span class="badge bg-info text-dark">{{ match.classification_label }}</span>
+                    <span class="badge bg-info text-dark rounded-pill px-3 py-1">{{ match.classification_label }}</span>
                     {% endif %}
-                    <span class="badge bg-secondary ms-1">Confidence: {{ match.confidence }}%</span>
-                    <span class="badge bg-light text-dark border ms-1">Text overlap: {{ match.overlap }}%</span>
+                    <span class="badge bg-secondary rounded-pill">Confidence: {{ match.confidence }}%</span>
+                    <span class="badge bg-light text-dark border rounded-pill">Text overlap: {{ match.overlap }}%</span>
                 </div>
-                <small class="text-secondary">{{ match.words }} words</small>
+                <small class="text-secondary fw-medium">{{ match.words }} words</small>
             </div>
 
             <div class="row g-3 mb-3">
@@ -350,7 +437,40 @@
         const loader = document.getElementById('loadingIndicator');
         const sizeErr = document.getElementById('clientSizeError');
         const fileInput = document.getElementById('documentInput');
+        const dropzone = document.getElementById('internetDropzone');
+        const meta = document.getElementById('internetFileMeta');
         const maxBytes = {{ max_upload_mb|default:10 }} * 1024 * 1024;
+
+        function updateFilePill() {
+            if (!fileInput || !dropzone || !meta) return;
+            if (fileInput.files && fileInput.files[0]) {
+                const f = fileInput.files[0];
+                const sizeLabel = f.size >= 1048576
+                    ? (f.size / 1048576).toFixed(2) + ' MB'
+                    : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+                meta.textContent = f.name + ' (' + sizeLabel + ')';
+                meta.classList.remove('d-none');
+                dropzone.classList.add('has-file');
+            } else {
+                meta.classList.add('d-none');
+                dropzone.classList.remove('has-file');
+            }
+        }
+
+        if (fileInput && dropzone) {
+            fileInput.addEventListener('change', updateFilePill);
+            dropzone.addEventListener('dragover', function (e) { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+            dropzone.addEventListener('dragleave', function () { dropzone.classList.remove('is-dragover'); });
+            dropzone.addEventListener('drop', function (e) {
+                dropzone.classList.remove('is-dragover');
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+                    e.preventDefault();
+                    fileInput.files = e.dataTransfer.files;
+                    updateFilePill();
+                }
+            });
+        }
+
         if (!form || !btn || !loader) return;
 
         window.addEventListener('pageshow', function () {

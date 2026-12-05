@@ -5,45 +5,89 @@
 {% block extra_css %}
 <style>
     .history-wrap {
-        max-width: 960px;
-        margin: 45px auto 60px;
-        padding: 0 16px;
+        max-width: 980px;
+        margin: 42px auto 64px;
+        padding: 0 18px;
     }
 
     .history-card {
         background: #ffffff;
-        padding: 22px;
+        padding: 24px;
         margin-bottom: 16px;
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 3px 12px rgba(16, 27, 61, 0.05);
+        border-radius: 16px;
+        border: 1px solid var(--ic-border);
+        box-shadow: var(--ic-shadow-sm);
         overflow-wrap: anywhere;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
 
-    .percentage {
-        color: #2563eb;
-        font-size: 1.35rem;
+    .history-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--ic-shadow-md);
+        border-color: #cbd5e1;
+    }
+
+    .doc-pill {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+    }
+
+    .percentage-badge {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1.05rem;
         font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 999px;
+        display: inline-block;
     }
 
     .btn-navy {
-        background: #101b3d;
+        background: linear-gradient(135deg, #101b3d, #1e326d);
         color: #ffffff;
         border: none;
+        border-radius: 10px;
+        font-weight: 600;
     }
 
     .btn-navy:hover {
-        background: #1e326d;
         color: #ffffff;
+        filter: brightness(1.06);
+    }
+
+    .history-tabs {
+        background: #e2e8f0;
+        padding: 4px;
+        border-radius: 12px;
+        display: inline-flex;
+        gap: 4px;
+    }
+
+    .history-tab {
+        padding: 7px 14px;
+        border-radius: 9px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #475569;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .history-tab.active {
+        background: #ffffff;
+        color: var(--ic-navy);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
     }
 
     @media (max-width: 576px) {
         .history-wrap {
-            margin: 24px auto 40px;
+            margin: 26px auto 44px;
+            padding: 0 14px;
         }
-
         .history-card {
-            padding: 16px;
+            padding: 18px;
         }
     }
 </style>
@@ -52,29 +96,60 @@
 {% block content %}
 <div class="history-wrap">
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <a href="{% url 'plagiarism_check' %}" class="btn btn-navy btn-sm">← Back to Checker</a>
-        <div class="btn-group" role="group" aria-label="History type">
-            <a href="{% url 'comparison_history' %}" class="btn btn-primary btn-sm">Document Comparisons</a>
-            <a href="{% url 'internet_check_history' %}" class="btn btn-outline-primary btn-sm">Internet Plagiarism Checks</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <a href="{% url 'plagiarism_check' %}" class="btn btn-navy btn-sm px-3 py-2">← Back to Checker</a>
+        <div class="history-tabs" role="navigation" aria-label="History type">
+            <a href="{% url 'comparison_history' %}" class="history-tab active">Document Comparisons</a>
+            <a href="{% url 'internet_check_history' %}" class="history-tab">Internet Plagiarism Checks</a>
         </div>
     </div>
 
-    <h1 class="text-center fw-bold mb-4" style="color: #101b3d;">IntelliCheck - Comparison History</h1>
+    <div class="text-center mb-4">
+        <h1 class="fw-bold mb-1" style="color: var(--ic-navy);">Comparison History</h1>
+        <p class="text-secondary small mb-0">Recent two-document similarity scans and sentence match counts.</p>
+    </div>
 
     {% for item in history %}
     <div class="history-card">
-        <p class="mb-2"><strong>Document 1:</strong> {{ item.document1_name }}</p>
-        <p class="mb-2"><strong>Document 2:</strong> {{ item.document2_name }}</p>
-        <p class="percentage mb-2">{{ item.similarity_percentage }}% Similarity</p>
-        <p class="mb-2"><strong>Sentence Matches:</strong> {{ item.total_matches }}</p>
-        <p class="mb-0 text-secondary small"><strong>Date:</strong> {{ item.created_at|date:"d M Y, h:i A" }}</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <span class="percentage-badge {% if item.similarity_percentage >= 70 %}bg-danger-subtle text-danger-emphasis border border-danger-subtle{% elif item.similarity_percentage >= 30 %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-success-subtle text-success-emphasis border border-success-subtle{% endif %}">
+                {{ item.similarity_percentage }}% Similarity
+            </span>
+            <span class="text-secondary small fw-medium">{{ item.created_at|date:"d M Y, h:i A" }}</span>
+        </div>
+
+        <div class="row g-2 mb-3">
+            <div class="col-md-6">
+                <div class="doc-pill">
+                    <span class="text-secondary small fw-semibold d-block">Document 1</span>
+                    <span class="fw-semibold text-dark">{{ item.document1_name }}</span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="doc-pill">
+                    <span class="text-secondary small fw-semibold d-block">Document 2</span>
+                    <span class="fw-semibold text-dark">{{ item.document2_name }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="small text-secondary">
+            <strong>Sentence Matches:</strong> {{ item.total_matches }}
+        </div>
     </div>
     {% empty %}
     <div class="history-card text-center py-5">
-        <h4 class="fw-bold">No Comparison History Found</h4>
-        <p class="text-secondary mb-3">Your previous comparisons will appear here.</p>
-        <a href="{% url 'plagiarism_check' %}" class="btn btn-primary">Compare Two Documents</a>
+        <div class="mb-3" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+        </div>
+        <h4 class="fw-bold" style="color: var(--ic-navy);">No Comparison History Found</h4>
+        <p class="text-secondary mb-3">Your previous two-document comparisons will appear here.</p>
+        <a href="{% url 'plagiarism_check' %}" class="btn btn-ic-primary">Compare Two Documents</a>
     </div>
     {% endfor %}
 

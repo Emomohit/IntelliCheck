@@ -5,65 +5,201 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}IntelliCheck{% endblock %}</title>
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <style>
+        :root {
+            --ic-navy-deep: #091128;
+            --ic-navy: #101b3d;
+            --ic-navy-soft: #1b2d63;
+            --ic-blue: #2563eb;
+            --ic-blue-bright: #3b82f6;
+            --ic-sky: #60a5fa;
+            --ic-emerald: #059669;
+            --ic-emerald-bright: #10b981;
+            --ic-bg: #f3f6fc;
+            --ic-surface: #ffffff;
+            --ic-border: #e2e8f0;
+            --ic-text: #0f172a;
+            --ic-muted: #64748b;
+            --ic-radius: 16px;
+            --ic-shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+            --ic-shadow-md: 0 10px 30px rgba(16, 27, 61, 0.07);
+            --ic-shadow-lg: 0 20px 50px rgba(16, 27, 61, 0.12);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             margin: 0;
-            font-family: 'Segoe UI', sans-serif;
-            background: #f5f7fc;
-            color: #172554;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background:
+                radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.07) 0%, transparent 42%),
+                radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.06) 0%, transparent 38%),
+                var(--ic-bg);
+            color: var(--ic-text);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .navbar {
-            background: #101b3d;
-            padding: 16px 7%;
+        h1, h2, h3, h4, h5, h6, .navbar-brand {
+            font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
+            letter-spacing: -0.02em;
+        }
+
+        .ic-navbar {
+            background: rgba(11, 19, 43, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 14px 6%;
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+            box-shadow: 0 6px 24px rgba(9, 17, 40, 0.14);
         }
 
         .navbar-brand {
-            color: white !important;
-            font-size: 25px;
-            font-weight: 700;
+            color: #ffffff !important;
+            font-size: 1.45rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
         }
 
-        .navbar-brand span {
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #3b82f6, #10b981);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+            flex-shrink: 0;
+        }
+
+        .navbar-brand span.brand-accent {
             color: #60a5fa;
         }
 
-        .nav-link {
-            color: #e2e8f0 !important;
+        .ic-navbar .navbar-toggler {
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 6px 10px;
+            border-radius: 10px;
+            color: #ffffff;
+        }
+
+        .ic-navbar .navbar-toggler:focus {
+            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.35);
+        }
+
+        .ic-navbar .nav-link {
+            color: #cbd5e1 !important;
+            font-weight: 500;
+            font-size: 0.94rem;
+            padding: 8px 15px !important;
+            border-radius: 10px;
+            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+        }
+
+        .ic-navbar .nav-link:hover {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .ic-navbar .nav-link.active {
+            color: #ffffff !important;
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(37, 99, 235, 0.18));
+            border: 1px solid rgba(96, 165, 250, 0.35);
+            font-weight: 600;
         }
 
         @media (min-width: 992px) {
-            .nav-link {
-                margin-left: 20px;
+            .ic-navbar .navbar-nav {
+                gap: 8px;
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .ic-navbar .navbar-collapse {
+                padding-top: 12px;
+            }
+            .ic-navbar .navbar-nav {
+                gap: 4px;
             }
         }
 
         @media (max-width: 576px) {
-            .navbar {
+            .ic-navbar {
                 padding: 12px 4%;
             }
         }
 
-        .nav-link:hover,
-        .nav-link.active {
-            color: #60a5fa !important;
-        }
-
         .main-content {
             flex: 1 0 auto;
-            min-height: 80vh;
         }
 
-        footer {
-            background: #101b3d;
+        .ic-footer {
+            background: linear-gradient(180deg, #0d1634 0%, #091128 100%);
+            color: #94a3b8;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 26px 6%;
+            font-size: 0.9rem;
+        }
+
+        .ic-footer a {
             color: #cbd5e1;
-            padding: 20px;
-            text-align: center;
+            text-decoration: none;
+            transition: color 0.15s ease;
+        }
+
+        .ic-footer a:hover {
+            color: #60a5fa;
+        }
+
+        .btn-ic-primary {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #ffffff;
+            border: none;
+            font-weight: 600;
+            border-radius: 12px;
+            padding: 12px 24px;
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+
+        .btn-ic-primary:hover {
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 26px rgba(37, 99, 235, 0.32);
+            filter: brightness(1.04);
+        }
+
+        .btn-ic-navy {
+            background: linear-gradient(135deg, #101b3d, #1e326d);
+            color: #ffffff;
+            border: none;
+            font-weight: 600;
+            border-radius: 12px;
+            box-shadow: 0 6px 16px rgba(16, 27, 61, 0.2);
+            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+        }
+
+        .btn-ic-navy:hover {
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px rgba(16, 27, 61, 0.26);
+            filter: brightness(1.06);
         }
     </style>
 
@@ -72,22 +208,30 @@
 
 <body>
 
-<nav class="navbar navbar-expand-lg">
-    <div class="container-fluid">
-        <a class="navbar-brand" href="{% url 'home' %}">Intelli<span>Check.</span></a>
+<nav class="navbar navbar-expand-lg navbar-dark ic-navbar">
+    <div class="container-fluid px-0">
+        <a class="navbar-brand" href="{% url 'home' %}">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+            </span>
+            <span>Intelli<span class="brand-accent">Check.</span></span>
+        </a>
 
-        <button class="navbar-toggler bg-light" type="button"
+        <button class="navbar-toggler" type="button"
                 data-bs-toggle="collapse" data-bs-target="#navbarMenu"
                 aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="navbarMenu">
-            <div class="navbar-nav ms-auto">
-                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active fw-semibold{% endif %}" href="{% url 'home' %}">Home</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'plagiarism_check' %}active fw-semibold{% endif %}" href="{% url 'plagiarism_check' %}">Document Check</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'internet_plagiarism_check' %}active fw-semibold{% endif %}" href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'comparison_history' or request.resolver_match.url_name == 'internet_check_history' %}active fw-semibold{% endif %}" href="{% url 'comparison_history' %}">History</a>
+            <div class="navbar-nav ms-auto align-items-lg-center">
+                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'plagiarism_check' %}active{% endif %}" href="{% url 'plagiarism_check' %}">Document Check</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'internet_plagiarism_check' %}active{% endif %}" href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'comparison_history' or request.resolver_match.url_name == 'internet_check_history' %}active{% endif %}" href="{% url 'comparison_history' %}">History</a>
             </div>
         </div>
     </div>
@@ -97,8 +241,17 @@
     {% block content %}{% endblock %}
 </main>
 
-<footer>
-    © 2026 IntelliCheck | AI-Powered Document Similarity Detection
+<footer class="ic-footer">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <div>
+            <strong class="text-white">IntelliCheck</strong> · AI-Powered Document Similarity &amp; Plagiarism Detection
+        </div>
+        <div class="d-flex flex-wrap gap-3 small">
+            <a href="{% url 'plagiarism_check' %}">Document Check</a>
+            <a href="{% url 'internet_plagiarism_check' %}">Internet Check</a>
+            <a href="{% url 'comparison_history' %}">History</a>
+        </div>
+    </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

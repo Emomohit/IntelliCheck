@@ -5,45 +5,88 @@
 {% block extra_css %}
 <style>
     .history-wrap {
-        max-width: 960px;
-        margin: 45px auto 60px;
-        padding: 0 16px;
+        max-width: 980px;
+        margin: 42px auto 64px;
+        padding: 0 18px;
     }
 
     .history-card {
         background: #ffffff;
-        padding: 22px;
+        padding: 24px;
         margin-bottom: 16px;
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 3px 12px rgba(16, 27, 61, 0.05);
+        border-radius: 16px;
+        border: 1px solid var(--ic-border);
+        box-shadow: var(--ic-shadow-sm);
         overflow-wrap: anywhere;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
 
-    .percentage {
-        color: #2563eb;
-        font-size: 1.35rem;
+    .history-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--ic-shadow-md);
+        border-color: #cbd5e1;
+    }
+
+    .percentage-badge {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 1rem;
         font-weight: 700;
+        padding: 5px 13px;
+        border-radius: 999px;
+        display: inline-block;
     }
 
     .btn-navy {
-        background: #101b3d;
+        background: linear-gradient(135deg, #101b3d, #1e326d);
         color: #ffffff;
         border: none;
+        border-radius: 10px;
+        font-weight: 600;
     }
 
     .btn-navy:hover {
-        background: #1e326d;
         color: #ffffff;
+        filter: brightness(1.06);
+    }
+
+    .history-tabs {
+        background: #e2e8f0;
+        padding: 4px;
+        border-radius: 12px;
+        display: inline-flex;
+        gap: 4px;
+    }
+
+    .history-tab {
+        padding: 7px 14px;
+        border-radius: 9px;
+        font-size: 0.86rem;
+        font-weight: 600;
+        text-decoration: none;
+        color: #475569;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .history-tab.active {
+        background: #ffffff;
+        color: var(--ic-navy);
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .source-list-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 12px 16px;
     }
 
     @media (max-width: 576px) {
         .history-wrap {
-            margin: 24px auto 40px;
+            margin: 26px auto 44px;
+            padding: 0 14px;
         }
-
         .history-card {
-            padding: 16px;
+            padding: 18px;
         }
     }
 </style>
@@ -52,34 +95,36 @@
 {% block content %}
 <div class="history-wrap">
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <a href="{% url 'internet_plagiarism_check' %}" class="btn btn-navy btn-sm">← Back to Internet Checker</a>
-        <div class="btn-group" role="group" aria-label="History type">
-            <a href="{% url 'comparison_history' %}" class="btn btn-outline-primary btn-sm">Document Comparisons</a>
-            <a href="{% url 'internet_check_history' %}" class="btn btn-primary btn-sm">Internet Plagiarism Checks</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <a href="{% url 'internet_plagiarism_check' %}" class="btn btn-navy btn-sm px-3 py-2">← Back to Internet Checker</a>
+        <div class="history-tabs" role="navigation" aria-label="History type">
+            <a href="{% url 'comparison_history' %}" class="history-tab">Document Comparisons</a>
+            <a href="{% url 'internet_check_history' %}" class="history-tab active">Internet Plagiarism Checks</a>
         </div>
     </div>
 
-    <h1 class="text-center fw-bold mb-2" style="color: #101b3d;">IntelliCheck - Internet Check History</h1>
-    <p class="text-center text-secondary small mb-4">
-        Scores are estimates based only on the public sources discovered and checked at the time of each scan.
-    </p>
+    <div class="text-center mb-4">
+        <h1 class="fw-bold mb-2" style="color: var(--ic-navy);">Internet Check History</h1>
+        <p class="text-secondary small mb-0">
+            Scores are estimates based only on the public sources discovered and checked at the time of each scan.
+        </p>
+    </div>
 
     {% for item in history %}
     <div class="history-card">
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
             <div>
-                <h5 class="fw-bold mb-1">{{ item.document_name }}</h5>
-                <div class="percentage">
+                <h5 class="fw-bold mb-2" style="color: var(--ic-navy);">{{ item.document_name }}</h5>
+                <span class="percentage-badge {% if item.estimated_percentage >= 60 %}bg-danger-subtle text-danger-emphasis border border-danger-subtle{% elif item.estimated_percentage >= 25 %}bg-warning-subtle text-warning-emphasis border border-warning-subtle{% else %}bg-success-subtle text-success-emphasis border border-success-subtle{% endif %}">
                     {{ item.estimated_percentage }}% Estimated Similarity
-                </div>
+                </span>
             </div>
-            <a href="{% url 'internet_report' item.pk %}" class="btn btn-navy btn-sm">
+            <a href="{% url 'internet_report' item.pk %}" class="btn btn-navy btn-sm px-3 py-2">
                 Download PDF Report
             </a>
         </div>
 
-        <div class="row g-2 small text-secondary mb-2">
+        <div class="row g-2 small text-secondary mb-3">
             <div class="col-sm-4">
                 <strong>Words:</strong> {{ item.matched_words }} matched / {{ item.total_words }} total
                 {% if item.paraphrased_words %}({{ item.paraphrased_words }} paraphrased){% endif %}
@@ -93,11 +138,11 @@
         </div>
 
         {% if item.safe_sources %}
-        <div class="small mt-2">
+        <div class="source-list-box small">
             <strong>Matching Sources:</strong>
-            <ul class="mb-0 mt-1">
+            <ul class="mb-0 mt-1 ps-3">
                 {% for src in item.safe_sources %}
-                <li>
+                <li class="mb-1">
                     {% if src.safe_url %}
                     <a href="{{ src.safe_url }}" target="_blank" rel="noopener noreferrer">{{ src.title }}</a>
                     {% else %}
@@ -114,9 +159,16 @@
     </div>
     {% empty %}
     <div class="history-card text-center py-5">
-        <h4 class="fw-bold">No Internet Check History Found</h4>
+        <div class="mb-3" aria-hidden="true">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="2" y1="12" x2="22" y2="12"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+        </div>
+        <h4 class="fw-bold" style="color: var(--ic-navy);">No Internet Check History Found</h4>
         <p class="text-secondary mb-3">Your previous internet plagiarism checks will appear here.</p>
-        <a href="{% url 'internet_plagiarism_check' %}" class="btn btn-primary">Run Internet Check</a>
+        <a href="{% url 'internet_plagiarism_check' %}" class="btn btn-ic-primary">Run Internet Check</a>
     </div>
     {% endfor %}
 
