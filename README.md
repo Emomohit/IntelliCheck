@@ -2,7 +2,7 @@
 
 AI-powered plagiarism and document similarity detection system built with Django, FastAPI, pure-Python TF-IDF analysis, and the Google Gen AI SDK (`google-genai`).
 
-**Live Production App:** https://intellicheck-lyart.vercel.app
+**Live Production App:** https://intellicheck-bysiddhi.vercel.app
 
 ---
 
@@ -13,7 +13,7 @@ AI-powered plagiarism and document similarity detection system built with Django
   - Computes overall document TF-IDF cosine similarity and sentence-level match pairs (`analyzer/similarity.py` & `fastapi_service/main.py`).
   - Exports downloadable PDF similarity reports (`/download-report/`) via ReportLab.
 - **Internet Plagiarism Check (`/internet-check/`):**
-  - Extracts representative document excerpts and searches public web sources via Gemini Google Search grounding (`google-genai` Interactions API), with automatic fallback to Google Programmable Search (`GOOGLE_SEARCH_API_KEY` + `GOOGLE_SEARCH_CX`) or public Wikipedia and OpenAlex APIs.
+  - Extracts representative document excerpts and searches public web sources via Gemini Google Search grounding (`google-genai` Interactions API), with automatic fallback to Google Programmable Search (`GOOGLE_SEARCH_API_KEY` + `GOOGLE_SEARCH_CX`) or public Wikipedia, Wikibooks, arXiv, MDN, and OpenAlex APIs.
   - Fetches candidate pages safely with public-IP SSRF checks, redirect validation, and per-domain `robots.txt` caching (`analyzer/web_sources.py`).
   - Evaluates exact, near-exact, and paraphrased overlap without double-counting document units, classifies candidate passages with Gemini, and generates downloadable PDF reports (`/internet-report/<id>/` and stateless `/internet-report/download/`).
 - **Check History (`/history/`, `/internet-history/`):**

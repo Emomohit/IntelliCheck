@@ -21,9 +21,11 @@ import json
 import logging
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import requests
 from django.conf import settings
+from lxml import etree as lxml_etree
 
 from .similarity import ENGLISH_STOP_WORDS
 
@@ -194,11 +196,22 @@ def _extract_output_text(interaction):
     return '\n'.join(parts)
 
 
-def _keyword_query(excerpt, max_terms=9):
+def _keyword_query(excerpt, max_terms=5):
     words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]{1,}", excerpt or '')
-    keywords = [w for w in words if w.lower() not in ENGLISH_STOP_WORDS]
-    selected = keywords[:max_terms] or words[:max_terms]
-    return ' '.join(selected)
+    non_stop = [w for w in words if w.lower() not in ENGLISH_STOP_WORDS]
+    if not non_stop:
+        return ' '.join(words[:max_terms])
+
+    # Prioritize capitalized proper nouns/acronyms (excluding index 0) and distinctive longer words,
+    # while keeping original word order so search engines match topics accurately.
+    scored = []
+    for idx, w in enumerate(non_stop):
+        is_proper = (idx > 0 and w[0].isupper()) or (w.isupper() and len(w) >= 2)
+        score = (2 if is_proper else 0) + (1 if len(w) >= 6 else 0)
+        scored.append((score, idx, w))
+    top_indices = {idx for _, idx, _ in sorted(scored, key=lambda item: (-item[0], item[1]))[:max_terms]}
+    selected = [non_stop[i] for i in range(len(non_stop)) if i in top_indices]
+    return ' '.join(selected or non_stop[:max_terms])
 
 
 def search_with_google_cse(excerpt):
@@ -265,51 +278,51 @@ def search_with_google_cse(excerpt):
 
 
 def search_with_public_apis(excerpt):
-    """Search official no-key public APIs (Wikipedia Action API & OpenAlex).
+    """Search official no-key public APIs (Wikipedia, OpenAlex, arXiv, MDN, Wikibooks).
 
     Used when Gemini Google Search grounding is unavailable on the user's API
     tier and Google Programmable Search is not configured.
     """
-    query = _keyword_query(excerpt)
+    query = _keyword_query(excerpt, max_terms=5)
+    broad_query = _keyword_query(excerpt, max_terms=3)
     if not query:
         return {'urls': [], 'queries': [], 'provider': 'public_apis'}
 
     headers = {'User-Agent': PUBLIC_API_USER_AGENT}
-    timeout = settings.SOURCE_FETCH_TIMEOUT_SECONDS
-    urls, seen = [], set()
-    failures = 0
+    timeout = min(settings.SOURCE_FETCH_TIMEOUT_SECONDS, 8)
 
-    def add(url, title):
-        if url and url not in seen:
-            seen.add(url)
-            urls.append({'url': url, 'title': str(title or '')[:300]})
+    def _wiki_search(host):
+        results = []
+        for q in ([query, broad_query] if broad_query and broad_query != query else [query]):
+            resp = requests.get(
+                f"https://{host}/w/api.php",
+                params={
+                    'action': 'query',
+                    'generator': 'search',
+                    'gsrsearch': q,
+                    'gsrlimit': 4,
+                    'prop': 'info',
+                    'inprop': 'url',
+                    'format': 'json',
+                },
+                headers=headers,
+                timeout=timeout,
+            )
+            if resp.status_code == 200:
+                pages = (resp.json().get('query') or {}).get('pages') or {}
+                for page in sorted(pages.values(), key=lambda p: p.get('index', 999)):
+                    results.append((page.get('fullurl'), page.get('title')))
+                if results:
+                    break
+        return results
 
-    # 1. Wikipedia Action API
-    try:
-        wiki = requests.get(
-            "https://en.wikipedia.org/w/api.php",
-            params={
-                'action': 'query',
-                'generator': 'search',
-                'gsrsearch': query,
-                'gsrlimit': 4,
-                'prop': 'info',
-                'inprop': 'url',
-                'format': 'json',
-            },
-            headers=headers,
-            timeout=timeout,
-        )
-        if wiki.status_code == 200:
-            pages = (wiki.json().get('query') or {}).get('pages') or {}
-            for page in sorted(pages.values(), key=lambda p: p.get('index', 999)):
-                add(page.get('fullurl'), page.get('title'))
-    except requests.RequestException as exc:
-        logger.warning("Wikipedia search failed (%s)", type(exc).__name__)
-        failures += 1
+    def _search_wikipedia():
+        return _wiki_search("en.wikipedia.org")
 
-    # 2. OpenAlex Works API (prefer open-access URLs)
-    try:
+    def _search_wikibooks():
+        return _wiki_search("en.wikibooks.org")[:2]
+
+    def _search_openalex():
         oa = requests.get(
             "https://api.openalex.org/works",
             params={
@@ -320,16 +333,84 @@ def search_with_public_apis(excerpt):
             headers=headers,
             timeout=timeout,
         )
+        oa_items, landing_items = [], []
         if oa.status_code == 200:
             for work in (oa.json().get('results') or []):
                 oa_url = (work.get('open_access') or {}).get('oa_url')
                 landing = (work.get('primary_location') or {}).get('landing_page_url')
-                add(oa_url or landing, work.get('title'))
-    except requests.RequestException as exc:
-        logger.warning("OpenAlex search failed (%s)", type(exc).__name__)
-        failures += 1
+                if oa_url:
+                    oa_items.append((oa_url, work.get('title')))
+                elif landing:
+                    landing_items.append((landing, work.get('title')))
+        return oa_items + landing_items
 
-    if failures == 2 and not urls:
+    def _search_arxiv():
+        ax = requests.get(
+            "https://export.arxiv.org/api/query",
+            params={'search_query': f'all:{query}', 'max_results': 2},
+            headers=headers,
+            timeout=timeout,
+        )
+        if ax.status_code != 200 or not ax.content:
+            return []
+        parser = lxml_etree.XMLParser(resolve_entities=False, no_network=True, recover=True)
+        root = lxml_etree.fromstring(ax.content, parser=parser)
+        ns = {'atom': 'http://www.w3.org/2005/Atom'}
+        out = []
+        for entry in root.findall('atom:entry', ns):
+            entry_id = (entry.findtext('atom:id', default='', namespaces=ns) or '').strip()
+            title = ' '.join((entry.findtext('atom:title', default='', namespaces=ns) or '').split())
+            if entry_id.startswith(('http://', 'https://')):
+                out.append((entry_id.replace('http://', 'https://', 1), title))
+        return out
+
+    def _search_mdn():
+        mdn = requests.get(
+            "https://developer.mozilla.org/api/v1/search",
+            params={'q': query, 'size': 2},
+            headers=headers,
+            timeout=timeout,
+        )
+        if mdn.status_code != 200:
+            return []
+        out = []
+        for doc in (mdn.json().get('documents') or [])[:2]:
+            rel = doc.get('mdn_url') or ''
+            if rel.startswith('/'):
+                out.append(('https://developer.mozilla.org' + rel, doc.get('title') or ''))
+        return out
+
+    providers = [
+        ('wikipedia', _search_wikipedia),
+        ('openalex', _search_openalex),
+        ('arxiv', _search_arxiv),
+        ('mdn', _search_mdn),
+        ('wikibooks', _search_wikibooks),
+    ]
+
+    urls, seen = [], set()
+    failures = 0
+    per_provider = {}
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+        future_map = {name: pool.submit(fn) for name, fn in providers}
+        for name, fut in future_map.items():
+            try:
+                per_provider[name] = fut.result()
+            except requests.RequestException as exc:
+                logger.warning("Public search %s failed (%s)", name, type(exc).__name__)
+                failures += 1
+                per_provider[name] = []
+            except Exception as exc:
+                logger.warning("Public search %s parse failed (%s)", name, type(exc).__name__)
+                per_provider[name] = []
+
+    for name, _ in providers:
+        for url, title in per_provider.get(name, []):
+            if url and url not in seen:
+                seen.add(url)
+                urls.append({'url': url, 'title': str(title or '')[:300]})
+
+    if failures == len(providers) and not urls:
         raise GeminiError(
             "Could not reach public search APIs. Check your internet connection and try again.",
             kind='connection',

@@ -275,19 +275,29 @@ class GeminiAndInternetCheckTests(TestCase):
             type("RateErr", (Exception,), {"status_code": 429})("You exceeded your current quota"),
             SimpleNamespace(output_text="OK"),
         ]
-        mock_get.side_effect = [
-            MagicMock(
-                status_code=200,
-                json=lambda: {
-                    "query": {
-                        "pages": {
-                            "1": {"index": 1, "title": "Artificial intelligence", "fullurl": "https://en.wikipedia.org/wiki/Artificial_intelligence"}
+        def fake_get(url, **_kwargs):
+            if "wikipedia.org" in url:
+                return MagicMock(
+                    status_code=200,
+                    json=lambda: {
+                        "query": {
+                            "pages": {
+                                "1": {
+                                    "index": 1,
+                                    "title": "Artificial intelligence",
+                                    "fullurl": "https://en.wikipedia.org/wiki/Artificial_intelligence",
+                                }
+                            }
                         }
-                    }
-                },
-            ),
-            MagicMock(status_code=200, json=lambda: {"results": []}),
-        ]
+                    },
+                )
+            if "openalex.org" in url:
+                return MagicMock(status_code=200, json=lambda: {"results": []})
+            if "arxiv.org" in url:
+                return MagicMock(status_code=200, content=b"<feed xmlns='http://www.w3.org/2005/Atom'></feed>")
+            return MagicMock(status_code=200, json=lambda: {"documents": [], "query": {"pages": {}}})
+
+        mock_get.side_effect = fake_get
         found = gemini_service.search_sources_for_excerpt("Artificial intelligence in schools", client=fake_client)
         self.assertEqual(found["provider"], "public_apis")
         self.assertEqual(found["urls"][0]["url"], "https://en.wikipedia.org/wiki/Artificial_intelligence")
@@ -517,6 +527,41 @@ class AuditFixesTests(TestCase):
 
         bad_dl = self.client.post(reverse("internet_report_download"), {"report_token": "tampered"})
         self.assertEqual(bad_dl.status_code, 400)
+
+    def test_discover_sources_interleaves_across_excerpts(self):
+        def fake_search(excerpt, client=None, provider_override=None):
+            return {
+                "provider": "public_apis",
+                "queries": [excerpt],
+                "urls": [
+                    {"url": f"https://example.org/{excerpt}-1", "title": f"{excerpt}-1"},
+                    {"url": f"https://example.org/{excerpt}-2", "title": f"{excerpt}-2"},
+                ],
+            }
+
+        with patch("analyzer.internet_check.gemini_service.search_sources_for_excerpt", side_effect=fake_search):
+            ordered, _, _, provider = internet_check._discover_sources(["exA", "exB", "exC"], client=MagicMock())
+            self.assertEqual(provider, "public_apis")
+            self.assertEqual(
+                [u["url"] for u in ordered[:3]],
+                ["https://example.org/exA-1", "https://example.org/exB-1", "https://example.org/exC-1"],
+            )
+
+    def test_match_source_strips_wikipedia_citations_and_matches_paraphrase(self):
+        doc_units = internet_check.split_units(
+            "Machine learning is a field of study in artificial intelligence concerned with statistical "
+            "algorithms that learn from data and generalize to unseen data without explicit instructions."
+        )
+        src = {
+            "text": (
+                "Machine learning (ML) is a process in the field of artificial intelligence where a system "
+                "uses statistical algorithms to encode patterns from data and generalize to unseen data "
+                "without explicit programming or instructions.[1]\nOther unrelated sentence here."
+            )
+        }
+        cands = internet_check.match_source(doc_units, src)
+        self.assertIn(0, cands)
+        self.assertGreaterEqual(cands[0]["level"], internet_check.LEVEL["paraphrased_similarity"])
 
     def test_internet_history_blocks_unsafe_javascript_urls(self):
         InternetCheckHistory.objects.create(

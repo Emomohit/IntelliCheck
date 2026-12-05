@@ -19,6 +19,7 @@ Document contents are never logged.
 
 import logging
 import re
+import time
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -42,7 +43,8 @@ MAX_GEMINI_PAIRS = 60
 GEMINI_BATCH = 20
 
 WORD_RE = re.compile(r"\w+(?:['’-]\w+)*", re.UNICODE)
-SENTENCE_SPLIT_RE = re.compile(r'(?<=[.!?;])\s+')
+SENTENCE_SPLIT_RE = re.compile(r'(?<=[.!?;])(?:["\'”’)\]]|\[\d+\])*\s+')
+CITATION_MARKER_RE = re.compile(r'\[\s*(?:\d+|citation needed|note \d+)\s*\]', re.I)
 
 LEVEL = {
     'not_meaningful': 0,
@@ -53,7 +55,14 @@ LEVEL = {
 LEVEL_NAME = {v: k for k, v in LEVEL.items()}
 
 NEAR_EXACT_TRIGRAM = 0.6
-PARAPHRASE_COSINE = 0.5
+PARAPHRASE_COSINE = 0.42
+MULTI_TOPIC_HOST_SUFFIXES = (
+    'wikipedia.org',
+    'wikibooks.org',
+    'wikiversity.org',
+    'arxiv.org',
+    'developer.mozilla.org',
+)
 
 
 # ---------------------------------------------------------------- text utils
@@ -104,8 +113,10 @@ def select_excerpts(units, count):
 
     def score(unit):
         tokens = unit['tokens']
-        rare = {t for t in tokens if len(t) >= 6 and t not in ENGLISH_STOP_WORDS and not t.isdigit()}
-        return len(rare) / len(tokens) + min(len(tokens), 30) / 30
+        raw_words = re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*", unit['text'])
+        proper = {w.lower() for idx, w in enumerate(raw_words) if (idx > 0 and w[0].isupper()) or (w.isupper() and len(w) >= 2)}
+        rare = {t for t in tokens if (len(t) >= 6 or t in proper) and t not in ENGLISH_STOP_WORDS and not t.isdigit()}
+        return len(rare) / len(tokens) + min(len(tokens), 28) / 28
 
     count = max(1, min(count, len(pool)))
     size = len(pool) / count
@@ -165,11 +176,12 @@ def match_source(doc_units, source):
     Returns {doc_index: candidate}. Every candidate carries the verbatim
     source text used as evidence.
     """
-    src_units = split_units(source['text'], join_lines=False, min_words=4)
+    cleaned_source_text = CITATION_MARKER_RE.sub('', source['text'])
+    src_units = split_units(cleaned_source_text, join_lines=False, min_words=4)
     if not src_units:
         return {}
 
-    src_tokens = tokenize(source['text'])
+    src_tokens = tokenize(cleaned_source_text)
     src_joined = ' ' + ' '.join(src_tokens) + ' '
     src_tri = _trigrams(src_tokens)
     unit_tri, tri_index = _index_source_units(src_units)
@@ -199,23 +211,56 @@ def match_source(doc_units, source):
             candidates[i] = {'level': level, 'score': score, 'source_text': evidence}
 
     if needs_cosine:
+        src_content_sets = [
+            {t for t in u['tokens'] if t not in ENGLISH_STOP_WORDS and len(t) >= 2}
+            for u in src_units
+        ]
         try:
             vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2), sublinear_tf=True)
             matrix = vectorizer.fit_transform(
                 [doc_units[i]['text'] for i in needs_cosine] + [u['text'] for u in src_units]
             )
             sims = cosine_similarity(matrix[:len(needs_cosine)], matrix[len(needs_cosine):])
-            for row, i in enumerate(needs_cosine):
-                j = int(sims[row].argmax())
-                cos = float(sims[row][j])
-                if cos >= PARAPHRASE_COSINE:
+        except ValueError:
+            sims = None
+
+        for row, i in enumerate(needs_cosine):
+            doc_content = {t for t in doc_units[i]['tokens'] if t not in ENGLISH_STOP_WORDS and len(t) >= 2}
+            best_j = -1
+            best_score = 0.0
+            if sims is not None:
+                best_j = int(sims[row].argmax())
+                best_score = float(sims[row][best_j])
+
+            if best_score < PARAPHRASE_COSINE and len(doc_content) >= 5:
+                # Fallback for long topic-dense pages where IDF dampens core domain terms.
+                best_containment = 0.0
+                best_cj = -1
+                for j, s_set in enumerate(src_content_sets):
+                    if not s_set:
+                        continue
+                    shared = len(doc_content & s_set)
+                    if shared >= 5:
+                        cont = shared / len(doc_content)
+                        if cont > best_containment:
+                            best_containment = cont
+                            best_cj = j
+                if best_containment >= 0.50 and best_cj >= 0:
                     candidates[i] = {
                         'level': LEVEL['paraphrased_similarity'],
-                        'score': cos,
-                        'source_text': src_units[j]['text'],
+                        'score': best_containment,
+                        'source_text': src_units[best_cj]['text'],
                     }
-        except ValueError:
-            pass  # e.g. only stop words
+                    continue
+
+            if best_j >= 0 and best_score >= PARAPHRASE_COSINE:
+                shared_count = len(doc_content & src_content_sets[best_j]) if doc_content else 0
+                if best_score >= 0.50 or shared_count >= 4:
+                    candidates[i] = {
+                        'level': LEVEL['paraphrased_similarity'],
+                        'score': best_score,
+                        'source_text': src_units[best_j]['text'],
+                    }
     return candidates
 
 
@@ -239,7 +284,8 @@ def _discover_sources(excerpts, client):
         return [], [], [], 'gemini_grounding'
 
     provider = None
-    remaining = excerpts
+    per_excerpt_urls = [[] for _ in excerpts]
+    remaining = list(enumerate(excerpts[1:], start=1))
     try:
         first = gemini_service.search_sources_for_excerpt(excerpts[0], client=client)
         provider = first.get('provider')
@@ -247,12 +293,11 @@ def _discover_sources(excerpts, client):
         for item in (first.get('urls') or []):
             url_counts[item['url']] += 1
             url_titles.setdefault(item['url'], item['title'])
-        remaining = excerpts[1:]
+            per_excerpt_urls[0].append(item['url'])
     except GeminiError as exc:
         if exc.kind in FATAL_DISCOVERY_KINDS:
             raise
         errors.append(exc)
-        remaining = excerpts[1:]
 
     def run(excerpt):
         return gemini_service.search_sources_for_excerpt(
@@ -261,8 +306,8 @@ def _discover_sources(excerpts, client):
 
     if remaining:
         with ThreadPoolExecutor(max_workers=3) as pool:
-            futures = [pool.submit(run, e) for e in remaining]
-            for future in futures:
+            futures = [(idx, pool.submit(run, ex)) for idx, ex in remaining]
+            for idx, future in futures:
                 try:
                     found = future.result()
                 except GeminiError as exc:
@@ -274,9 +319,30 @@ def _discover_sources(excerpts, client):
                 for item in (found.get('urls') or []):
                     url_counts[item['url']] += 1
                     url_titles.setdefault(item['url'], item['title'])
+                    per_excerpt_urls[idx].append(item['url'])
 
-    ordered = [{'url': u, 'title': url_titles[u]} for u, _ in url_counts.most_common()]
+    # Prioritize URLs discovered across multiple excerpts, then interleave round-robin
+    # across all excerpts so later sections of a document are never starved.
+    ordered_urls = [u for u, count in url_counts.most_common() if count > 1]
+    seen_ordered = set(ordered_urls)
+    max_len = max((len(lst) for lst in per_excerpt_urls), default=0)
+    for rank in range(max_len):
+        for lst in per_excerpt_urls:
+            if rank < len(lst):
+                u = lst[rank]
+                if u not in seen_ordered:
+                    seen_ordered.add(u)
+                    ordered_urls.append(u)
+
+    ordered = [{'url': u, 'title': url_titles[u]} for u in ordered_urls]
     return ordered, queries, errors, (provider or 'gemini_grounding')
+
+
+def _per_domain_limit(domain, total_limit):
+    host = (domain or '').lower()
+    if any(host == s or host.endswith('.' + s) for s in MULTI_TOPIC_HOST_SUFFIXES):
+        return max(6, total_limit)
+    return 3
 
 
 def _fetch_sources(urls):
@@ -290,13 +356,21 @@ def _fetch_sources(urls):
 
     sources, skipped, seen, per_domain = [], [], set(), Counter()
     limit = settings.INTERNET_CHECK_MAX_SOURCES
-    candidates = urls[: limit * 2]
+    candidates = urls[: limit * 4]
+    deadline = time.monotonic() + 24.0
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         futures = [(item, pool.submit(run, item)) for item in candidates]
         for item, future in futures:
+            if len(sources) >= limit:
+                future.cancel()
+                continue
+            remaining = max(0.5, deadline - time.monotonic())
+            if remaining <= 0.5:
+                future.cancel()
+                continue
             try:
-                page = future.result()
+                page = future.result(timeout=remaining)
             except SkipSource as exc:
                 skipped.append({'title': item.get('title') or '', 'reason': str(exc)})
                 continue
@@ -305,7 +379,7 @@ def _fetch_sources(urls):
                 skipped.append({'title': item.get('title') or '', 'reason': 'website unavailable'})
                 continue
             key = normalize_url(page['final_url'])
-            if key in seen or per_domain[page['domain']] >= 3 or len(sources) >= limit:
+            if key in seen or per_domain[page['domain']] >= _per_domain_limit(page['domain'], limit) or len(sources) >= limit:
                 continue
             seen.add(key)
             per_domain[page['domain']] += 1
@@ -432,8 +506,8 @@ def run_internet_check(text, filename):
     if search_provider == 'public_apis':
         warnings.append(
             "Google Search grounding is unavailable on your current Gemini API plan (and Google "
-            "Programmable Search is not configured), so this scan searched public Wikipedia and "
-            "OpenAlex sources instead of the full Google web index."
+            "Programmable Search is not configured), so this scan searched public Wikipedia, "
+            "Wikibooks, arXiv, MDN, and OpenAlex sources instead of the full Google web index."
         )
 
     sources, skipped = _fetch_sources(urls)
