@@ -146,6 +146,101 @@
         border-left-color: #8b6cf0;
     }
 
+    /* Document Risk Highlighting */
+    .highlight-document {
+        background: rgba(10, 8, 22, 0.72);
+        border: 1px solid var(--ic-border);
+        border-radius: 12px;
+        padding: 20px;
+        font-size: 0.95rem;
+        line-height: 1.95;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 540px;
+        overflow-y: auto;
+        color: var(--ic-text);
+    }
+    .highlight-exact {
+        background: rgba(248, 113, 113, 0.28);
+        color: #fecaca;
+        border-bottom: 2px solid #f87171;
+        border-radius: 4px;
+        padding: 2px 4px;
+    }
+    .highlight-near {
+        background: rgba(245, 158, 11, 0.25);
+        color: #fde68a;
+        border-bottom: 2px solid #f59e0b;
+        border-radius: 4px;
+        padding: 2px 4px;
+    }
+    .highlight-paraphrased {
+        background: rgba(167, 139, 250, 0.24);
+        color: #e9d5ff;
+        border-bottom: 2px solid #a78bfa;
+        border-radius: 4px;
+        padding: 2px 4px;
+    }
+    .highlight-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin: 4px 14px 4px 0;
+        font-size: 0.84rem;
+        color: var(--ic-muted);
+    }
+    .legend-color {
+        width: 14px;
+        height: 14px;
+        display: inline-block;
+        border-radius: 4px;
+    }
+    .legend-exact { background: rgba(248, 113, 113, 0.45); border: 1px solid #f87171; }
+    .legend-near { background: rgba(245, 158, 11, 0.4); border: 1px solid #f59e0b; }
+    .legend-paraphrased { background: rgba(167, 139, 250, 0.4); border: 1px solid #a78bfa; }
+    .legend-unmatched { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--ic-border); }
+
+    /* Source DNA Mapping */
+    .dna-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--ic-border);
+        border-radius: 14px;
+        padding: 20px;
+        margin-bottom: 14px;
+        overflow-wrap: anywhere;
+    }
+    .dna-heading { color: var(--ic-text); font-weight: 800; }
+    .dna-connection {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 6px;
+        color: var(--accent-2);
+        min-height: 100%;
+        text-align: center;
+    }
+    .dna-arrow { font-size: 26px; font-weight: 800; }
+    .dna-metric {
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid var(--ic-border);
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 0.84rem;
+        width: 100%;
+    }
+    .dna-note {
+        background: rgba(139, 108, 240, 0.12);
+        border: 1px solid rgba(167, 139, 250, 0.32);
+        color: #ddd6fe;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 0.85rem;
+    }
+    @media (max-width: 767px) {
+        .dna-arrow { transform: rotate(90deg); }
+    }
+
     @media (max-width: 576px) {
         .icheck-wrap {
             margin: 28px auto 44px;
@@ -346,6 +441,103 @@
             </ul>
         </div>
         {% endif %}
+    </div>
+
+    <div class="section-card">
+        <h4 class="fw-bold mb-2">Document Risk Highlights</h4>
+        <p class="text-secondary small mb-3">
+            Detected matching passages are highlighted directly in your uploaded document.
+        </p>
+        <div class="mb-3">
+            <span class="highlight-legend"><span class="legend-color legend-exact"></span> Exact match</span>
+            <span class="highlight-legend"><span class="legend-color legend-near"></span> Near-exact match</span>
+            <span class="highlight-legend"><span class="legend-color legend-paraphrased"></span> Paraphrased similarity</span>
+            <span class="highlight-legend"><span class="legend-color legend-unmatched"></span> No detected match</span>
+        </div>
+
+        {% if result.document_highlights %}
+        <div class="highlight-document">
+            {% for part in result.document_highlights %}
+                {% if part.classification == 'exact_match' %}
+                    <mark class="highlight-exact" title="Exact match - {{ part.title }}">{{ part.text }}</mark>
+                {% elif part.classification == 'near_exact_match' %}
+                    <mark class="highlight-near" title="Near-exact match - {{ part.title }}">{{ part.text }}</mark>
+                {% elif part.classification == 'paraphrased_similarity' %}
+                    <mark class="highlight-paraphrased" title="Paraphrased similarity - {{ part.title }}">{{ part.text }}</mark>
+                {% else %}
+                    {{ part.text }}
+                {% endif %}
+            {% endfor %}
+        </div>
+        <div class="alert alert-info small mt-3 mb-0">
+            <strong>Note:</strong> Unhighlighted text means no match was detected in the accessible sources checked; it does not guarantee originality.
+        </div>
+        {% else %}
+        <div class="alert alert-info mb-0">No matching passages were available to highlight in the uploaded document.</div>
+        {% endif %}
+    </div>
+
+    <div class="section-card" id="source-dna">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <i class="bi bi-diagram-3-fill fs-4" style="color:var(--accent-2)"></i>
+            <h4 class="dna-heading mb-0">Source DNA Mapping</h4>
+        </div>
+        <p class="text-secondary small mb-3">
+            Visual trace of detected passages and their possible connections to discovered public web sources.
+        </p>
+        <div class="dna-note mb-4">
+            <strong>How to read this:</strong> Each connection represents a detected similarity between a document passage and an accessible public source. A discovered matching page is not necessarily the original author or origin of the content.
+        </div>
+
+        {% for dna in result.source_dna %}
+        <div class="dna-card">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <strong class="dna-heading">Connection #{{ dna.id }}</strong>
+                {% if dna.classification == 'exact_match' %}
+                <span class="badge bg-danger rounded-pill px-3 py-1">{{ dna.classification_label|default:"Exact Match" }}</span>
+                {% elif dna.classification == 'near_exact_match' %}
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1">{{ dna.classification_label|default:"Near-exact Match" }}</span>
+                {% else %}
+                <span class="badge bg-info text-dark rounded-pill px-3 py-1">{{ dna.classification_label|default:"Paraphrased Similarity" }}</span>
+                {% endif %}
+            </div>
+
+            <div class="row g-3 align-items-stretch">
+                <div class="col-md-5">
+                    <div class="excerpt-box doc-box">
+                        <div class="fw-bold small text-uppercase text-secondary mb-2">Uploaded Document</div>
+                        {{ dna.document_excerpt }}
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="dna-connection">
+                        <div class="dna-arrow">↔</div>
+                        <div class="dna-metric"><strong>{{ dna.confidence }}%</strong><div class="text-secondary">Confidence</div></div>
+                        <div class="dna-metric"><strong>{{ dna.overlap }}%</strong><div class="text-secondary">Text overlap</div></div>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <div class="excerpt-box src-box">
+                        <div class="fw-bold small text-uppercase text-secondary mb-2">Possible Source Passage</div>
+                        {{ dna.source_excerpt }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-3 pt-3 border-top">
+                <div class="fw-bold mb-1">{{ dna.source_title|default:"Discovered Web Source" }}</div>
+                <div class="small text-secondary mb-2">{{ dna.domain }}</div>
+                <a href="{{ dna.source_url }}" target="_blank" rel="noopener noreferrer" class="small">Open discovered source ↗</a>
+                <div class="small text-secondary mt-2">
+                    <strong>Evidence explanation:</strong> {{ dna.explanation|default:"Similarity detected by the document comparison pipeline." }}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="alert alert-info mb-0">
+            <strong>No source connections detected.</strong> No matching passage-to-source connection was available in the accessible public pages checked.
+        </div>
+        {% endfor %}
     </div>
 
     <div class="section-card">

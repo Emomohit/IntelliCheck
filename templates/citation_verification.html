@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block title %}Citation Verification | IntelliCheck{% endblock %}
+
+{% block extra_css %}
+<style>
+.cit-wrap {
+    max-width: 1020px;
+    margin: 34px auto 64px;
+    padding: 0 20px;
+}
+.cit-card {
+    background: var(--surface-1);
+    border: 1px solid var(--ic-border);
+    border-radius: 18px;
+    padding: 26px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    margin-bottom: 20px;
+}
+.cit-box {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--ic-border);
+    border-radius: 14px;
+    padding: 18px;
+    height: 100%;
+}
+.cit-item {
+    border-bottom: 1px solid var(--ic-border);
+    padding: 12px 0;
+    overflow-wrap: anywhere;
+}
+.cit-item:last-child { border-bottom: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cit-wrap">
+    <div class="text-center mb-4">
+        <span class="badge rounded-pill px-3 py-2 mb-2" style="background:rgba(139,108,240,.18);color:#c4b5fd;border:1px solid rgba(167,139,250,.35);">
+            <i class="bi bi-journal-check me-1"></i> ACADEMIC INTEGRITY TOOL
+        </span>
+        <h1 class="fw-bold">Citation &amp; Reference Verification</h1>
+        <p class="text-secondary mx-auto mb-0" style="max-width:700px;">
+            Verify in-text citations against your reference list — detect missing references, unused bibliography entries, duplicate items and formatting inconsistencies.
+        </p>
+    </div>
+
+    <div class="cit-card mx-auto" style="max-width:780px;">
+        <h5 class="fw-bold mb-1">Upload your academic document</h5>
+        <p class="text-secondary small mb-3">
+            Supported: PDF, DOCX or TXT (min 100 characters · max {{ max_upload_mb|default:10 }} MB). Supports approximate APA author-year and IEEE numeric styles.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label for="document" class="form-label fw-semibold">Select document</label>
+                <input type="file" name="document" id="document" class="form-control" accept=".pdf,.docx,.txt" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100">Verify Citations →</button>
+        </form>
+
+        {% if error %}
+        <div class="alert alert-danger mt-4 mb-0">{{ error }}</div>
+        {% endif %}
+    </div>
+
+    {% if result %}
+    <div class="mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h3 class="fw-bold mb-1">Verification Results</h3>
+                <p class="text-secondary mb-0">{{ filename }}</p>
+            </div>
+            <span class="badge rounded-pill fs-6 px-3 py-2" style="background:rgba(94,234,212,.16);color:#5eead4;border:1px solid rgba(94,234,212,.35);">
+                {{ result.citation_style }}
+            </span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="cit-card mb-0 h-100"><p class="text-secondary mb-1">Total Citations</p><h2 class="fw-bold mb-0">{{ result.total_citations }}</h2></div></div>
+            <div class="col-md-4"><div class="cit-card mb-0 h-100"><p class="text-secondary mb-1">Total References</p><h2 class="fw-bold mb-0">{{ result.total_references }}</h2></div></div>
+            <div class="col-md-4"><div class="cit-card mb-0 h-100"><p class="text-secondary mb-1">Matched Citations</p><h2 class="fw-bold mb-0" style="color:var(--teal)">{{ result.matched|length }}</h2></div></div>
+        </div>
+
+        <div class="cit-card">
+            <h5 class="fw-bold mb-3">Citation Analysis</h5>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="cit-box" style="border-left:4px solid #5eead4;">
+                        <h6 class="fw-bold" style="color:#5eead4;">Matched Citations</h6>
+                        <h3 class="fw-bold">{{ result.matched|length }}</h3>
+                        <small class="text-secondary">Citations with a corresponding reference entry.</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="cit-box" style="border-left:4px solid #f87171;">
+                        <h6 class="fw-bold" style="color:#f87171;">Missing References</h6>
+                        <h3 class="fw-bold">{{ result.missing_references|length }}</h3>
+                        <small class="text-secondary">In-text citations without a detected bibliography entry.</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="cit-box" style="border-left:4px solid #f59e0b;">
+                        <h6 class="fw-bold" style="color:#fcd34d;">Unused References</h6>
+                        <h3 class="fw-bold">{{ result.unused_references|length }}</h3>
+                        <small class="text-secondary">Bibliography entries not cited in the document body.</small>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="cit-box" style="border-left:4px solid var(--accent-2);">
+                        <h6 class="fw-bold" style="color:var(--accent-2);">Unclassified References</h6>
+                        <h3 class="fw-bold">{{ result.unclassified_references|length }}</h3>
+                        <small class="text-secondary">Entries that could not be matched automatically.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if result.matched %}
+        <div class="cit-card">
+            <h5 class="fw-bold mb-3" style="color:#5eead4;">Matched Citations</h5>
+            {% for item in result.matched %}
+            <div class="cit-item">
+                <p class="mb-1 fw-semibold">{{ item.citation }}</p>
+                <small class="text-secondary">{{ item.reference }}</small>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.missing_references %}
+        <div class="cit-card">
+            <h5 class="fw-bold mb-3" style="color:#f87171;">Missing References</h5>
+            {% for item in result.missing_references %}
+            <div class="alert alert-danger py-2 mb-2">{{ item }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.unused_references %}
+        <div class="cit-card">
+            <h5 class="fw-bold mb-3" style="color:#fcd34d;">Unused Bibliography Entries</h5>
+            {% for item in result.unused_references %}
+            <div class="cit-item">{{ item }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.unclassified_references %}
+        <div class="cit-card">
+            <h5 class="fw-bold mb-3">Unclassified Entries</h5>
+            {% for item in result.unclassified_references %}
+            <div class="cit-item">{{ item.text }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="cit-card">
+            <div class="mb-3">
+                <span class="badge rounded-pill mb-2" style="background:rgba(139,108,240,.18);color:#c4b5fd;">ADVANCED ANALYSIS</span>
+                <h4 class="fw-bold mb-1">Citation Quality &amp; Consistency Report</h4>
+                <p class="text-secondary mb-0">Additional checks to identify possible bibliography and citation-quality issues.</p>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6"><div class="cit-box"><div class="d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0">Duplicate References</h6><span class="badge bg-warning text-dark">{{ result.duplicate_references|length }}</span></div><p class="small text-secondary mt-2 mb-0">Possible repeated bibliography entries.</p></div></div>
+                <div class="col-md-6"><div class="cit-box"><div class="d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0">Incomplete References</h6><span class="badge bg-warning text-dark">{{ result.incomplete_references|length }}</span></div><p class="small text-secondary mt-2 mb-0">Entries that may be missing publication details.</p></div></div>
+                <div class="col-md-6"><div class="cit-box"><div class="d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0">Formatting Issues</h6><span class="badge bg-warning text-dark">{{ result.formatting_issues|length }}</span></div><p class="small text-secondary mt-2 mb-0">Possible inconsistencies in citation formatting.</p></div></div>
+                <div class="col-md-6"><div class="cit-box"><div class="d-flex justify-content-between align-items-center"><h6 class="fw-bold mb-0">Repeated In-text Citations</h6><span class="badge bg-warning text-dark">{{ result.duplicate_citations|length }}</span></div><p class="small text-secondary mt-2 mb-0">Citation patterns detected more than once.</p></div></div>
+            </div>
+        </div>
+
+        {% if result.duplicate_references %}
+        <div class="cit-card"><h5 class="fw-bold mb-3" style="color:#fcd34d;">Duplicate Reference Details</h5>
+            {% for item in result.duplicate_references %}
+            <div class="cit-item">
+                {% if item.reference %}{{ item.reference }}{% elif item.text %}{{ item.text }}{% else %}{{ item }}{% endif %}
+                {% if item.count %} <span class="badge bg-warning text-dark ms-2">{{ item.count }}×</span>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.incomplete_references %}
+        <div class="cit-card"><h5 class="fw-bold mb-3" style="color:#fcd34d;">Incomplete Reference Details</h5>
+            {% for item in result.incomplete_references %}
+            <div class="cit-item">
+                <p class="fw-semibold mb-1">{% if item.reference %}{{ item.reference }}{% elif item.text %}{{ item.text }}{% else %}{{ item }}{% endif %}</p>
+                <small class="text-secondary">
+                    {% if item.issues %}{{ item.issues|join:" " }}{% elif item.details %}{{ item.details }}{% else %}Please review this reference for missing publication details.{% endif %}
+                </small>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.formatting_issues %}
+        <div class="cit-card"><h5 class="fw-bold mb-3" style="color:#fcd34d;">Formatting Issues</h5>
+            {% for item in result.formatting_issues %}<div class="alert alert-warning py-2 mb-2">{% if item.message %}{{ item.message }}{% else %}{{ item }}{% endif %}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.duplicate_citations %}
+        <div class="cit-card"><h5 class="fw-bold mb-3" style="color:#fcd34d;">Repeated In-text Citations</h5>
+            {% for item in result.duplicate_citations %}
+            <div class="cit-item">
+                <p class="fw-semibold mb-1">{% if item.citation %}{{ item.citation }}{% else %}{{ item }}{% endif %}</p>
+                {% if item.count %}<small class="text-secondary">Detected occurrences: {{ item.count }}</small>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if result.warnings %}
+        <div class="cit-card"><h5 class="fw-bold mb-3">Review Notes</h5>
+            {% for warning in result.warnings %}<div class="alert alert-warning py-2 mb-2">{{ warning }}</div>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="alert alert-info">
+            <strong>Important:</strong> This tool performs approximate APA author-year and IEEE numeric citation matching. Quality checks are heuristic indicators and do not guarantee that a source is genuine or factually accurate. Always review results manually.
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

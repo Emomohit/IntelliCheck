@@ -132,6 +132,129 @@ def select_excerpts(units, count):
     return excerpts
 
 
+# ---------------------------------------------------------- risk highlighting
+
+def build_document_highlights(text, matches):
+    """Build highlighted segments while preserving original document text.
+
+    Handles PDF line breaks, repeated whitespace, and words split across
+    lines with hyphens. Unmatched text is never labelled as original.
+    """
+    text = text or ''
+    if not text:
+        return []
+
+    normalized_chars = []
+    offsets = []
+    i = 0
+    previous_space = True
+
+    while i < len(text):
+        char = text[i]
+
+        if (
+            char == '-'
+            and i + 1 < len(text)
+            and text[i + 1] in '\r\n'
+            and i > 0
+            and i + 2 < len(text)
+            and text[i - 1].isalnum()
+        ):
+            j = i + 1
+            while j < len(text) and text[j] in '\r\n':
+                j += 1
+            if j < len(text) and text[j].isalnum():
+                i = j
+                continue
+
+        if char == '\u00ad':
+            i += 1
+            continue
+
+        if char.isspace():
+            if normalized_chars and not previous_space:
+                normalized_chars.append(' ')
+                offsets.append(i)
+            previous_space = True
+        else:
+            for normalized_char in char.lower():
+                normalized_chars.append(normalized_char)
+                offsets.append(i)
+            previous_space = False
+
+        i += 1
+
+    if normalized_chars and normalized_chars[-1] == ' ':
+        normalized_chars.pop()
+        offsets.pop()
+
+    normalized_text = ''.join(normalized_chars)
+    spans = []
+
+    for match in matches:
+        excerpt = ' '.join(
+            str(match.get('document_excerpt') or '')
+            .replace('\u00ad', '')
+            .lower()
+            .split()
+        )
+        if not excerpt:
+            continue
+
+        excerpt = re.sub(r'(?<=\w)-\s+(?=\w)', '', excerpt)
+        position = normalized_text.find(excerpt)
+        if position == -1:
+            logger.debug("Could not locate a matching excerpt in the original document.")
+            continue
+
+        end_position = position + len(excerpt)
+        if end_position > len(offsets):
+            continue
+
+        original_start = offsets[position]
+        original_end = offsets[end_position - 1] + 1
+        if original_end <= original_start:
+            continue
+
+        spans.append({
+            'start': original_start,
+            'end': original_end,
+            'classification': match.get('classification', ''),
+            'title': match.get('title', ''),
+            'url': match.get('url', ''),
+            'explanation': match.get('explanation', ''),
+        })
+
+    spans.sort(key=lambda item: (item['start'], -(item['end'] - item['start'])))
+
+    segments = []
+    cursor = 0
+    for span in spans:
+        if span['start'] < cursor:
+            continue
+        if span['start'] > cursor:
+            segments.append({
+                'text': text[cursor:span['start']],
+                'classification': 'unmatched',
+            })
+        segments.append({
+            'text': text[span['start']:span['end']],
+            'classification': span['classification'],
+            'title': span['title'],
+            'url': span['url'],
+            'explanation': span['explanation'],
+        })
+        cursor = span['end']
+
+    if cursor < len(text):
+        segments.append({
+            'text': text[cursor:],
+            'classification': 'unmatched',
+        })
+
+    return segments
+
+
 # ------------------------------------------------------------------ matching
 
 def _index_source_units(src_units):
@@ -522,6 +645,7 @@ def run_internet_check(text, filename):
                 best[idx] = cand
 
     matches, ai_used = _classify(best, doc_units, sources, client, warnings)
+    document_highlights = build_document_highlights(text, matches)
 
     exact_words = sum(m['words'] for m in matches if m['classification'] == 'exact_match')
     near_words = sum(m['words'] for m in matches if m['classification'] == 'near_exact_match')
@@ -564,6 +688,7 @@ def run_internet_check(text, filename):
         'sources_skipped': skipped,
         'matching_sources': matching_sources,
         'matches': matches,
+        'document_highlights': document_highlights,
         'ai_classification_used': ai_used,
         'search_provider': search_provider,
         'warnings': warnings,

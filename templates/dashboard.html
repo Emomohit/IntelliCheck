@@ -42,13 +42,23 @@
         <div class="col-lg-7"><div class="card-g"><h6><i class="bi bi-bar-chart-fill me-2" style="color:var(--accent-2)"></i>Similarity between versions</h6>
             {% if chart_versions %}<canvas id="simChart" height="150"></canvas>{% else %}<p class="text-secondary mt-3">No version comparisons yet — <a href="{% url 'evolution_tracker' %}">compare two versions</a>.</p>{% endif %}</div></div>
         <div class="col-lg-5"><div class="card-g"><h6><i class="bi bi-pie-chart-fill me-2" style="color:var(--accent-2)"></i>Change breakdown</h6>
-            <div style="max-width:260px;margin:10px auto 0"><canvas id="chgChart"></canvas></div></div></div>
+            {% if totals_changes.added or totals_changes.removed or totals_changes.modified %}
+            <div style="max-width:260px;margin:10px auto 0"><canvas id="chgChart"></canvas></div>
+            {% else %}
+            <p class="text-secondary mt-3 mb-0">Run an <a href="{% url 'evolution_tracker' %}">evolution comparison</a> to view added, removed and modified sentence shares.</p>
+            {% endif %}</div></div>
     </div>
 
     <div class="row g-3 mb-3">
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'internet_plagiarism_check' %}"><div class="ti"><i class="bi bi-search"></i></div><div><b>Internet Check &amp; Source DNA</b><span>Public sources &amp; risk highlights</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'ai_detection' %}"><div class="ti"><i class="bi bi-cpu"></i></div><div><b>AI Content Detection</b><span>Inspect AI-like writing indicators</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'citation_verification' %}"><div class="ti"><i class="bi bi-journal-check"></i></div><div><b>Citation Verification</b><span>APA / IEEE &amp; bibliography checks</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'originality_improver' %}"><div class="ti"><i class="bi bi-magic"></i></div><div><b>Originality Improver</b><span>3 ethical academic rewrites</span></div></a></div>
         <div class="col-md-4"><a class="card-g tool" href="{% url 'evolution_tracker' %}"><div class="ti"><i class="bi bi-diagram-2"></i></div><div><b>Evolution Tracker</b><span>Compare versions, highlight changes</span></div></a></div>
         <div class="col-md-4"><a class="card-g tool" href="{% url 'source_recommendation' %}"><div class="ti"><i class="bi bi-journal-bookmark"></i></div><div><b>Source Suggestions</b><span>Relevant papers &amp; references</span></div></a></div>
         <div class="col-md-4"><a class="card-g tool" href="{% url 'passport_issue' %}"><div class="ti"><i class="bi bi-qr-code"></i></div><div><b>Integrity Passport</b><span>SHA-256, unique ID, QR verify</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'plagiarism_check' %}"><div class="ti"><i class="bi bi-files"></i></div><div><b>Compare Two Documents</b><span>TF-IDF similarity &amp; PDF export</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'comparison_history' %}"><div class="ti"><i class="bi bi-clock-history"></i></div><div><b>Scan History</b><span>Review past scans &amp; PDF reports</span></div></a></div>
     </div>
 
     <div class="row g-3">
@@ -73,7 +83,8 @@
   if (el) new Chart(el, { type:'bar', data:{ labels: sim.map(s=>s.label),
     datasets:[{ label:'Similarity %', data: sim.map(s=>s.sim), backgroundColor:'rgba(139,108,240,.85)', borderRadius:8 }] },
     options:{ plugins:{ legend:{ display:false } }, scales:{ y:{ min:0, max:100 } } } });
-  new Chart(document.getElementById('chgChart'), { type:'doughnut',
+  const chgEl = document.getElementById('chgChart');
+  if (chgEl) new Chart(chgEl, { type:'doughnut',
     data:{ labels:['Added','Removed','Modified'], datasets:[{ data:[chg.added,chg.removed,chg.modified],
     backgroundColor:['#5eead4','#f87171','#a78bfa'], borderWidth:0 }] },
     options:{ cutout:'68%', plugins:{ legend:{ position:'bottom' } } } });

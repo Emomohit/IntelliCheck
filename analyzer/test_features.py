@@ -112,5 +112,112 @@ class PassportTests(TestCase):
 class PageSmokeTests(TestCase):
     def test_pages_render(self):
         for name in ('home', 'dashboard', 'evolution_tracker', 'source_recommendation',
-                     'passport_issue', 'passport_verify_form'):
-            self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
+                     'passport_issue', 'passport_verify_form', 'ai_detection',
+                     'citation_verification', 'originality_improver'):
+            resp = self.client.get(reverse(name))
+            self.assertEqual(resp.status_code, 200, name)
+
+
+class MergedFeaturesTests(TestCase):
+    def test_citation_verification_apa_and_quality_checks(self):
+        doc = (
+            "Machine learning improves diagnostics (Smith, 2020). "
+            "Deep neural networks also help (Doe, 2021). "
+            "Missing ref here (Ghost, 2022).\n\n"
+            "References\n"
+            "Smith, A. (2020). Clinical AI Systems. Journal of AI.\n"
+            "Doe, J. (2021). Deep Networks in Care. Medical Press.\n"
+            "Doe, J. (2021). Deep Networks in Care. Medical Press.\n"
+            "Unused, K. (2019). Extra Reference Entry. Archive.\n"
+        )
+        resp = self.client.post(reverse('citation_verification'), {'document': txt('paper.txt', doc)})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'APA / Author-Year')
+        self.assertContains(resp, '(Ghost, 2022)')
+        self.assertContains(resp, 'Unused, K.')
+
+    def test_citation_verification_ieee_numeric(self):
+        doc = (
+            "Transformer architectures enable long-range attention [1] and strong retrieval [2].\n\n"
+            "References\n"
+            "[1] A. Vaswani, \"Attention Is All You Need,\" NeurIPS, 2017.\n"
+            "[3] B. Unused, \"Extra Paper,\" Conf, 2020.\n"
+        )
+        resp = self.client.post(reverse('citation_verification'), {'document': txt('ieee.txt', doc)})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'IEEE / Numeric')
+
+    def test_ai_detection_view_with_mocked_gemini(self):
+        from types import SimpleNamespace
+        import json
+        payload = {
+            "ai_likelihood_score": 65,
+            "classification": "Mixed",
+            "summary": "Some repetitive structure observed.",
+            "indicators": ["Uniform sentence rhythm"],
+            "segments": [{
+                "text": "The model demonstrates remarkable efficiency across benchmarks.",
+                "ai_likelihood": 72,
+                "indicators": ["Formulaic phrasing"],
+            }],
+        }
+        fake_interaction = SimpleNamespace(output_text=json.dumps(payload), steps=[])
+        with mock.patch('analyzer.ai_detector._get_client', return_value=object()), \
+             mock.patch('analyzer.ai_detector._create_interaction', return_value=fake_interaction):
+            body = "The model demonstrates remarkable efficiency across benchmarks. " * 4
+            resp = self.client.post(reverse('ai_detection'), {'document': txt('essay.txt', body)})
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, '65%')
+        self.assertContains(resp, 'Mixed')
+        self.assertContains(resp, 'Uniform sentence rhythm')
+
+    def test_ai_detection_rejects_short_text(self):
+        resp = self.client.post(reverse('ai_detection'), {'document': txt('short.txt', 'Too short.')})
+        self.assertContains(resp, 'at least 150 characters')
+
+    def test_originality_improver_view_with_mocked_gemini(self):
+        from types import SimpleNamespace
+        import json
+        payload = {
+            "alternatives": [
+                {"version": "Version 1: Clear", "text": "Rewrite one.", "changes": "Improved clarity."},
+                {"version": "Version 2: Concise", "text": "Rewrite two.", "changes": "Tightened phrasing."},
+                {"version": "Version 3: Detailed", "text": "Rewrite three.", "changes": "Added nuance."},
+            ],
+            "citation_suggestion": "Cite original author details.",
+            "important_note": "Verify facts and cite sources.",
+        }
+        fake_interaction = SimpleNamespace(output_text=json.dumps(payload), steps=[])
+        with mock.patch('analyzer.gemini_service._get_client', return_value=object()), \
+             mock.patch('analyzer.gemini_service._create_interaction', return_value=fake_interaction):
+            resp = self.client.post(reverse('originality_improver'), {
+                'passage': 'Artificial intelligence assists doctors in medical imaging diagnosis.',
+                'context': 'Healthcare research',
+            })
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Rewrite one.')
+        self.assertContains(resp, 'Cite original author details.')
+
+    def test_risk_highlights_and_source_dna(self):
+        from . import internet_check, views
+        text = "Intro paragraph.\n\nArtificial intel-\nligence transforms modern research across labs."
+        matches = [{
+            'document_excerpt': 'Artificial intelligence transforms modern research across labs.',
+            'source_excerpt': 'Artificial intelligence transforms modern research.',
+            'classification': 'exact_match',
+            'classification_label': 'Exact match',
+            'title': 'AI Research Paper',
+            'url': 'https://example.edu/ai',
+            'domain': 'example.edu',
+            'confidence': 95,
+            'overlap': 100,
+            'words': 7,
+            'explanation': 'Verbatim match.',
+        }]
+        highlights = internet_check.build_document_highlights(text, matches)
+        self.assertTrue(any(h['classification'] == 'exact_match' for h in highlights))
+        self.assertEqual(''.join(h['text'] for h in highlights), text)
+
+        dna = views._build_source_dna([*matches, {'url': 'javascript:alert(1)'}])
+        self.assertEqual(len(dna), 1)
+        self.assertEqual(dna[0]['source_url'], 'https://example.edu/ai')

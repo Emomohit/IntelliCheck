@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}IntelliCheck{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%238b6cf0'/><path d='M7 12.5l3 3 7-7' stroke='white' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
@@ -119,22 +120,22 @@
         /* ---------- app shell (sidebar) ---------- */
         .app-shell { display: flex; min-height: 100vh; }
         .sidebar {
-            width: 252px; flex-shrink: 0; padding: 22px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+            width: 248px; flex-shrink: 0; padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
             background: rgba(10, 8, 22, 0.78); border-right: 1px solid var(--ic-border); backdrop-filter: blur(16px);
             display: flex; flex-direction: column;
         }
-        .sidebar .brand { padding: 4px 8px 22px; }
-        .side-label { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: #6d6d8c; font-weight: 700; padding: 18px 12px 8px; }
+        .sidebar .brand { padding: 2px 8px 14px; }
+        .side-label { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: #6d6d8c; font-weight: 700; padding: 12px 12px 6px; }
         .side-link {
-            display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; margin-bottom: 4px;
-            color: #b4b4cf; text-decoration: none; font-size: .92rem; font-weight: 500; border: 1px solid transparent;
+            display: flex; align-items: center; gap: 11px; padding: 8px 12px; border-radius: 11px; margin-bottom: 2px;
+            color: #b4b4cf; text-decoration: none; font-size: .9rem; font-weight: 500; border: 1px solid transparent;
             transition: background .15s, color .15s;
         }
-        .side-link i { font-size: 1.05rem; width: 20px; text-align: center; }
+        .side-link i { font-size: 1rem; width: 20px; text-align: center; }
         .side-link:hover { background: rgba(255,255,255,.06); color: #fff; }
         .side-link.active { background: rgba(139,108,240,.16); border-color: rgba(167,139,250,.35); color: #fff; box-shadow: inset 0 0 20px rgba(139,108,240,.08); }
         .side-link.active i { color: var(--accent-2); }
-        .side-cta { margin-top: auto; padding: 14px; border-radius: 14px; background: rgba(139,108,240,.12); border: 1px solid rgba(167,139,250,.3); font-size: .85rem; }
+        .side-cta { margin-top: auto; padding: 12px; border-radius: 14px; background: rgba(139,108,240,.12); border: 1px solid rgba(167,139,250,.3); font-size: .82rem; }
         .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
         .topbar { display: flex; align-items: center; gap: 14px; padding: 16px 32px; border-bottom: 1px solid var(--ic-border); background: rgba(7,6,15,.55); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
         .searchbox { position: relative; flex: 1; max-width: 460px; }
@@ -152,23 +153,23 @@
         }
 
         /* ---------- landing (top nav) ---------- */
-        .landing-nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 6%; position: sticky; top: 0; z-index: 30; background: rgba(7,6,15,.6); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.05); }
-        .landing-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-        .landing-links a { color: #b4b4cf; text-decoration: none; padding: 8px 14px; border-radius: 10px; font-size: .93rem; font-weight: 500; }
+        .landing-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 4%; position: sticky; top: 0; z-index: 30; background: rgba(7,6,15,.68); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.05); }
+        .landing-links { display: flex; gap: 2px; align-items: center; flex-wrap: nowrap; }
+        .landing-links a { color: #b4b4cf; text-decoration: none; padding: 7px 10px; border-radius: 10px; font-size: .86rem; font-weight: 500; white-space: nowrap; }
         .landing-links a:hover { color: #fff; }
         .landing-links a.active { color: #fff; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
-        .pill-btn { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 9px 20px; color: #fff !important; text-decoration: none; font-size: .9rem; font-weight: 600; background: rgba(255,255,255,.04); }
+        .pill-btn { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 8px 18px; color: #fff !important; text-decoration: none; font-size: .88rem; font-weight: 600; background: rgba(255,255,255,.04); white-space: nowrap; flex-shrink: 0; }
         .pill-btn:hover { background: rgba(255,255,255,.1); }
         .ic-footer { color: #6d6d8c; border-top: 1px solid var(--ic-border); padding: 22px 6%; font-size: .88rem; }
         .ic-footer a { color: #9393b0; text-decoration: none; margin-left: 16px; }
 
         /* ---------- upload dropzone (JS enhanced) ---------- */
-        .dz { border: 1.5px dashed rgba(167,139,250,.35); border-radius: 16px; background: rgba(255,255,255,.025); padding: 26px 16px; text-align: center; cursor: pointer; transition: all .18s; }
-        .dz:hover, .dz.drag { border-color: var(--accent-2); background: rgba(139,108,240,.08); }
-        .dz .dz-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--ic-border); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 10px; }
+        .dz { border: 1.5px dashed rgba(167,139,250,.4); border-radius: 16px; background: rgba(255,255,255,.03); padding: 26px 16px; text-align: center; cursor: pointer; transition: all .18s; margin-bottom: 12px; }
+        .dz:hover, .dz.drag { border-color: var(--accent-2); background: rgba(139,108,240,.09); }
+        .dz .dz-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.07); border: 1px solid var(--ic-border); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 10px; }
         .dz .dz-text { font-size: .95rem; } .dz .dz-text b { color: var(--accent-2); font-weight: 600; }
-        .dz .dz-hint { font-size: .75rem; color: #7d7d9c; margin-top: 4px; }
-        .dz-file { display: flex; align-items: center; gap: 12px; margin-top: 12px; text-align: left; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--ic-border); }
+        .dz .dz-hint { font-size: .78rem; color: #9b9bb8; margin-top: 4px; }
+        .dz-file { display: flex; align-items: center; gap: 12px; margin-top: 10px; margin-bottom: 12px; text-align: left; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--ic-border); }
         .dz-file .fi { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; }
         .dz-file .nm { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; } .dz-file .meta { font-size: .78rem; color: #7d7d9c; }
         .dz-file .ok { margin-left: auto; color: var(--accent-2); font-size: 1.2rem; }
@@ -185,6 +186,9 @@
         <a class="active" href="{% url 'home' %}">Home</a>
         <a href="{% url 'plagiarism_check' %}">Document Check</a>
         <a href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
+        <a href="{% url 'ai_detection' %}">AI Detector</a>
+        <a href="{% url 'citation_verification' %}">Citations</a>
+        <a href="{% url 'originality_improver' %}">Improver</a>
         <a href="{% url 'evolution_tracker' %}">Evolution</a>
         <a href="{% url 'source_recommendation' %}">Sources</a>
         <a href="{% url 'passport_issue' %}">Passport</a>
@@ -201,6 +205,9 @@
         <a class="side-link {% if u == 'comparison_history' or u == 'internet_check_history' %}active{% endif %}" href="{% url 'comparison_history' %}"><i class="bi bi-clock-history"></i>History</a>
         <div class="side-label">Intelligence</div>
         <a class="side-link {% if u == 'internet_plagiarism_check' or u == 'internet_report' %}active{% endif %}" href="{% url 'internet_plagiarism_check' %}"><i class="bi bi-search"></i>Plagiarism Check</a>
+        <a class="side-link {% if u == 'ai_detection' %}active{% endif %}" href="{% url 'ai_detection' %}"><i class="bi bi-cpu"></i>AI Detection</a>
+        <a class="side-link {% if u == 'citation_verification' %}active{% endif %}" href="{% url 'citation_verification' %}"><i class="bi bi-journal-check"></i>Citation Verification</a>
+        <a class="side-link {% if u == 'originality_improver' %}active{% endif %}" href="{% url 'originality_improver' %}"><i class="bi bi-magic"></i>Originality Improver</a>
         <a class="side-link {% if u == 'evolution_tracker' or u == 'evolution_detail' %}active{% endif %}" href="{% url 'evolution_tracker' %}"><i class="bi bi-diagram-2"></i>Evolution Tracker</a>
         <a class="side-link {% if u == 'source_recommendation' %}active{% endif %}" href="{% url 'source_recommendation' %}"><i class="bi bi-journal-bookmark"></i>Source Suggestions</a>
         <a class="side-link {% if 'passport' in u %}active{% endif %}" href="{% url 'passport_issue' %}"><i class="bi bi-qr-code"></i>Integrity Passport</a>

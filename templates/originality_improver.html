@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}AI Originality Improver | IntelliCheck{% endblock %}
+
+{% block extra_css %}
+<style>
+.imp-wrap {
+    max-width: 960px;
+    margin: 34px auto 64px;
+    padding: 0 20px;
+}
+.imp-card {
+    background: var(--surface-1);
+    border: 1px solid var(--ic-border);
+    border-radius: 18px;
+    padding: 26px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    margin-bottom: 20px;
+}
+.imp-hdr {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--ic-border);
+    background: rgba(139, 108, 240, 0.14);
+    border-radius: 17px 17px 0 0;
+    font-weight: 700;
+    color: #e9d5ff;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="imp-wrap">
+    <div class="text-center mb-4">
+        <span class="badge rounded-pill px-3 py-2 mb-2" style="background:rgba(139,108,240,.18);color:#c4b5fd;border:1px solid rgba(167,139,250,.35);">
+            <i class="bi bi-magic me-1"></i> ETHICAL ACADEMIC WRITING ASSISTANT
+        </span>
+        <h1 class="fw-bold">AI Originality Improver</h1>
+        <p class="text-secondary mb-0">Improve academic clarity, sentence structure and expression responsibly while preserving original meaning.</p>
+    </div>
+
+    {% if not gemini_configured %}
+    <div class="alert alert-warning mb-4">
+        <strong>Configuration needed:</strong> <code>GEMINI_API_KEY</code> is not configured in <code>.env</code>. Add your key and restart the server to generate rewrites.
+    </div>
+    {% endif %}
+
+    <div class="imp-card">
+        <form method="POST">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="passageInput">Enter Your Academic Passage</label>
+                <textarea id="passageInput" name="passage" class="form-control" rows="8" maxlength="12000"
+                          placeholder="Paste your academic paragraph or passage here..." required>{{ passage }}</textarea>
+                <small class="text-secondary">Maximum 12,000 characters.</small>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label fw-semibold" for="contextInput">Academic Context (Optional)</label>
+                <textarea id="contextInput" name="context" class="form-control" rows="2"
+                          placeholder="Example: Research paper, computer science, literature review...">{{ context }}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100" {% if not gemini_configured %}disabled{% endif %}>
+                <i class="bi bi-magic me-1"></i> Improve My Passage
+            </button>
+        </form>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    {% if result %}
+    <h3 class="fw-bold mb-3">Your Improved Academic Versions</h3>
+
+    {% for item in result.alternatives %}
+    <div class="imp-card p-0">
+        <div class="imp-hdr">{{ item.version }}</div>
+        <div class="p-4">
+            <p class="imp-text mb-0" style="white-space: pre-wrap; line-height: 1.7;">{{ item.text }}</p>
+            <hr>
+            <h6 class="fw-bold">What Was Improved</h6>
+            <p class="text-secondary small">{{ item.changes }}</p>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="copyText(this)">
+                <i class="bi bi-clipboard me-1"></i> Copy Version
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+
+    <div class="imp-card">
+        <h5 class="fw-bold mb-2">Citation Suggestion</h5>
+        <p class="mb-0 text-secondary">{{ result.citation_suggestion }}</p>
+    </div>
+
+    <div class="alert alert-warning">
+        <strong>Important Note:</strong> {{ result.important_note }}
+    </div>
+
+    <div class="alert alert-info mb-0">
+        AI-generated alternatives improve clarity and structure, but do not guarantee plagiarism-free content. Verify facts and cite original sources appropriately.
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function copyText(button) {
+    const body = button.closest('.p-4');
+    const passage = body ? body.querySelector('.imp-text') : null;
+    if (!passage) return;
+    navigator.clipboard.writeText(passage.innerText).then(() => {
+        button.innerHTML = '<i class="bi bi-check2 me-1"></i> Copied!';
+        setTimeout(() => {
+            button.innerHTML = '<i class="bi bi-clipboard me-1"></i> Copy Version';
+        }, 1500);
+    }).catch(() => {
+        alert("Unable to copy. Please select and copy manually.");
+    });
+}
+</script>
+{% endblock %}

@@ -152,10 +152,15 @@ python manage.py test -v 2
 - **Upload Limit:** Vercel serverless functions cap request bodies at 4.5 MB, so `MAX_UPLOAD_SIZE_MB` defaults to `4` on Vercel.
 - **Database Note:** Without an external managed database, SQLite runs ephemerally in `/tmp/intellicheck_db.sqlite3` per serverless instance; immediate post-scan internet PDF reports use an HMAC-signed `POST /internet-report/download/` endpoint so downloads remain reliable across serverless containers.
 
-## New features
+## New & Integrated Features
 
-- **Document Evolution Tracker** (/evolution/) - upload two versions; sentence and word-level diff, stats, chart and history.
-- **Smart Academic Source Recommendation** (/recommendations/) - extracts topics and suggests papers via OpenAlex/Crossref (no API key).
-- **Digital Document Integrity Passport** (/passport/) - SHA-256, unique ID and signed QR; verify at /passport/verify/.
-- **Dashboard** (/dashboard/) - activity counters and charts.
+- **Document Evolution Tracker** (`/evolution/`) - upload two versions; sentence and word-level diff, stats, chart and history.
+- **Smart Academic Source Recommendation** (`/recommendations/`) - extracts topics and suggests papers via OpenAlex/Crossref (no API key).
+- **Digital Document Integrity Passport** (`/passport/`) - SHA-256, unique ID and signed QR; verify at `/passport/verify/`.
+- **AI Content Detection** (`/ai-detection/`) - heuristic linguistic pattern analysis with sentence-level indicators and explicit limitations.
+- **Citation & Reference Verification** (`/citation-verification/`) - approximate APA author-year and IEEE numeric matching plus bibliography quality checks.
+- **Originality Improver** (`/originality-improver/`) - 3 ethical academic rewrites with attribution reminders.
+- **Document Risk Highlights & Source DNA Mapping** (`/internet-check/`) - highlights matching spans directly in the uploaded text and visualizes passage-to-source connections.
+- **Overview Dashboard** (`/dashboard/`) - activity counters, charts, and dark glassmorphism sidebar workspace.
+- **Complete Hinglish A-to-Z Guide** - available in [docs/PROJECT_GUIDE_HINGLISH.md](docs/PROJECT_GUIDE_HINGLISH.md) and [docs/IntelliCheck_Complete_Hinglish_Guide.pdf](docs/IntelliCheck_Complete_Hinglish_Guide.pdf).
 

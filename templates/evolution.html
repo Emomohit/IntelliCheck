@@ -25,11 +25,11 @@
   <div class="panel mb-4">
     <form method="post" enctype="multipart/form-data" class="row g-3">
       {% csrf_token %}
-      <div class="col-md-5"><label class="form-label fw-semibold">Old version</label>
-        <input type="file" name="old_version" class="form-control" accept=".pdf,.docx,.txt" required></div>
-      <div class="col-md-5"><label class="form-label fw-semibold">New version</label>
-        <input type="file" name="new_version" class="form-control" accept=".pdf,.docx,.txt" required></div>
-      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Compare</button></div>
+      <div class="col-md-6"><label class="form-label fw-semibold" for="oldVersionInput">Old version</label>
+        <input type="file" id="oldVersionInput" name="old_version" class="form-control" accept=".pdf,.docx,.txt" required></div>
+      <div class="col-md-6"><label class="form-label fw-semibold" for="newVersionInput">New version</label>
+        <input type="file" id="newVersionInput" name="new_version" class="form-control" accept=".pdf,.docx,.txt" required></div>
+      <div class="col-12 d-grid"><button class="btn btn-primary py-2">Compare Versions</button></div>
     </form>
   </div>
 

@@ -28,6 +28,8 @@ from .internet_check import run_internet_check
 from .similarity import compare_texts
 from . import gemini_service
 from .gemini_service import GeminiError
+from .ai_detector import detect_ai_content
+from .citation_checker import verify_citations
 
 logger = logging.getLogger(__name__)
 _XML_INVALID_RE = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]')
@@ -250,6 +252,33 @@ def comparison_history(request):
         'history': history
     })
 
+def _build_source_dna(matches):
+    """Build possible source-origin connections from detected matching passages.
+
+    This maps discovered matches; it does not prove original authorship.
+    """
+    source_dna = []
+    for index, match in enumerate(matches or [], start=1):
+        url = _safe_http_url(match.get('url'))
+        if not url:
+            continue
+        source_dna.append({
+            'id': index,
+            'document_excerpt': match.get('document_excerpt', ''),
+            'source_excerpt': match.get('source_excerpt', ''),
+            'source_title': match.get('title', ''),
+            'source_url': url,
+            'domain': match.get('domain', ''),
+            'classification': match.get('classification', ''),
+            'classification_label': match.get('classification_label', ''),
+            'confidence': match.get('confidence', 0),
+            'overlap': match.get('overlap', 0),
+            'words': match.get('words', 0),
+            'explanation': match.get('explanation', ''),
+        })
+    return source_dna
+
+
 @require_http_methods(["GET", "POST"])
 def internet_plagiarism_check(request):
     result = None
@@ -270,6 +299,7 @@ def internet_plagiarism_check(request):
                 text = extract_text(file)
 
                 result = run_internet_check(text, filename)
+                result['source_dna'] = _build_source_dna(result.get('matches', []))
 
                 details = {
                     'exact_words': result['exact_words'],
@@ -522,4 +552,117 @@ def internet_report_download(request):
     pk = data.get('pk')
     suffix = f"_{int(pk)}" if isinstance(pk, int) else ""
     return _build_internet_report_pdf(data, f"IntelliCheck_Internet_Report{suffix}.pdf")
+
+
+@require_http_methods(["GET", "POST"])
+def originality_improver(request):
+    result = None
+    error = None
+    passage = ""
+    context = ""
+
+    if request.method == "POST":
+        passage = request.POST.get("passage", "").strip()
+        context = request.POST.get("context", "").strip()
+
+        if not passage:
+            error = "Please enter a passage to improve."
+        elif len(passage) > 12000:
+            error = "Passage is too long. Maximum 12,000 characters allowed."
+        else:
+            try:
+                result = gemini_service.improve_passage(
+                    passage=passage,
+                    context=context,
+                )
+            except GeminiError as e:
+                error = e.user_message
+            except Exception as e:
+                logger.error("Originality improvement failed: %s", type(e).__name__)
+                error = "Could not improve this passage. Please try again."
+
+    return render(request, "originality_improver.html", {
+        "result": result,
+        "error": error,
+        "passage": passage,
+        "context": context,
+        "gemini_configured": gemini_service.is_configured(),
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def ai_detection(request):
+    result = None
+    error = None
+    filename = ""
+
+    if request.method == "POST":
+        file = request.FILES.get("document")
+
+        if not file:
+            error = "Please upload a document."
+        else:
+            filename = sanitize_filename(file.name)
+            try:
+                validate_upload(file)
+                text = extract_text(file)
+
+                if not text.strip():
+                    error = "The uploaded document contains no readable text."
+                elif len(text.strip()) < 150:
+                    error = "Please upload a document containing at least 150 characters."
+                else:
+                    result = detect_ai_content(text)
+            except GeminiError as e:
+                error = e.user_message
+            except ValueError as e:
+                error = str(e)
+            except Exception as e:
+                logger.error("AI content detection failed: %s", type(e).__name__)
+                error = "AI detection failed. Please try again."
+
+    return render(request, "ai_detection.html", {
+        "result": result,
+        "error": error,
+        "filename": filename,
+        "gemini_configured": gemini_service.is_configured(),
+        "max_upload_mb": settings.MAX_UPLOAD_SIZE_MB,
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def citation_verification(request):
+    result = None
+    error = None
+    filename = ""
+
+    if request.method == "POST":
+        file = request.FILES.get("document")
+
+        if not file:
+            error = "Please upload a document."
+        else:
+            filename = sanitize_filename(file.name)
+            try:
+                validate_upload(file)
+                text = extract_text(file)
+
+                if not text.strip():
+                    error = "The uploaded document contains no readable text."
+                elif len(text.strip()) < 100:
+                    error = "Please upload a document containing at least 100 characters."
+                else:
+                    result = verify_citations(text)
+            except ValueError as e:
+                error = str(e)
+            except Exception as e:
+                logger.error("Citation verification failed: %s", type(e).__name__)
+                error = "Citation verification failed. Please try again."
+
+    return render(request, "citation_verification.html", {
+        "result": result,
+        "error": error,
+        "filename": filename,
+        "max_upload_mb": settings.MAX_UPLOAD_SIZE_MB,
+    })
 

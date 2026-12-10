@@ -642,3 +642,144 @@ def test_connection(check_search=False):
         except GeminiError as exc:
             search_status = f"UNAVAILABLE ({exc.kind}: {exc.user_message})"
     return {'reply': reply, 'search_status': search_status}
+
+
+IMPROVEMENT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "alternatives": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "version": {"type": "string"},
+                    "text": {"type": "string"},
+                    "changes": {"type": "string"},
+                },
+                "required": ["version", "text", "changes"],
+            },
+        },
+        "citation_suggestion": {"type": "string"},
+        "important_note": {"type": "string"},
+    },
+    "required": [
+        "alternatives",
+        "citation_suggestion",
+        "important_note",
+    ],
+}
+
+
+def improve_passage(passage, context="", client=None):
+    """Generate three academic rewrites of a supplied passage.
+
+    The original meaning must be preserved. The function does not
+    claim that rewritten text is plagiarism-free and must not invent
+    references or citations.
+    """
+    passage = str(passage or "").strip()
+    context = str(context or "").strip()
+
+    if not passage:
+        raise GeminiError(
+            "Please provide a passage to improve.",
+            kind="invalid_input",
+        )
+
+    if len(passage) > 12000:
+        raise GeminiError(
+            "The passage is too long. Please provide a shorter passage.",
+            kind="invalid_input",
+        )
+
+    client = client or _get_client()
+
+    prompt = f"""
+You are an academic writing assistant.
+
+Improve the following passage ethically and academically.
+
+IMPORTANT RULES:
+1. Preserve the original meaning, facts, arguments and technical terms.
+2. Do not change numerical values, names or factual claims.
+3. Generate exactly THREE genuinely different academic alternatives.
+4. Improve clarity, sentence structure, grammar and academic flow.
+5. Do not merely replace words with synonyms.
+6. Do not add unsupported facts or arguments.
+7. Do not claim that any alternative is plagiarism-free.
+8. Never invent books, authors, papers, URLs or references.
+9. If the passage uses ideas that need attribution, suggest that the
+   original source should be cited.
+10. If no source information is provided, explicitly say that the
+    original source details are needed for a proper citation.
+
+CONTEXT (if provided):
+{context if context else "No additional context provided."}
+
+ORIGINAL PASSAGE:
+{passage}
+
+Return exactly three alternatives:
+- Version 1: Clear academic writing
+- Version 2: Formal and concise academic writing
+- Version 3: Detailed academic writing
+
+For each alternative, explain briefly what was improved.
+Also provide a citation suggestion and an important note.
+"""
+
+    interaction = _create_interaction(
+        client,
+        input=prompt,
+        generation_config={"thinking_level": "low"},
+        response_format={
+            "type": "text",
+            "mime_type": "application/json",
+            "schema": IMPROVEMENT_SCHEMA,
+        },
+    )
+
+    raw = (_extract_output_text(interaction) or "").strip()
+
+    if raw.startswith("```"):
+        raw = raw.strip("`").lstrip("json").strip()
+
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        raise GeminiError(
+            "Gemini returned an unreadable improvement response.",
+            kind="parse",
+        )
+
+    alternatives = data.get("alternatives") or []
+    if len(alternatives) != 3:
+        raise GeminiError(
+            "Gemini did not generate all three alternatives. Please try again.",
+            kind="parse",
+        )
+
+    cleaned = []
+    for item in alternatives:
+        if not isinstance(item, dict):
+            continue
+        text_value = str(item.get("text", "")).strip()
+        if not text_value:
+            continue
+        cleaned.append({
+            "version": str(item.get("version", ""))[:100],
+            "text": text_value,
+            "changes": str(item.get("changes", ""))[:500],
+        })
+
+    if len(cleaned) != 3:
+        raise GeminiError(
+            "Gemini returned incomplete alternatives. Please try again.",
+            kind="parse",
+        )
+
+    return {
+        "alternatives": cleaned,
+        "citation_suggestion": str(data.get("citation_suggestion", ""))[:1500],
+        "important_note": str(data.get("important_note", ""))[:1000],
+    }
