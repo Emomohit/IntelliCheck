@@ -231,6 +231,10 @@
                 <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a>
                 <a class="nav-link {% if request.resolver_match.url_name == 'plagiarism_check' %}active{% endif %}" href="{% url 'plagiarism_check' %}">Document Check</a>
                 <a class="nav-link {% if request.resolver_match.url_name == 'internet_plagiarism_check' %}active{% endif %}" href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'evolution_tracker' or request.resolver_match.url_name == 'evolution_detail' %}active{% endif %}" href="{% url 'evolution_tracker' %}">Evolution</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'source_recommendation' %}active{% endif %}" href="{% url 'source_recommendation' %}">Sources</a>
+                <a class="nav-link {% if 'passport' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'passport_issue' %}">Passport</a>
+                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
                 <a class="nav-link {% if request.resolver_match.url_name == 'comparison_history' or request.resolver_match.url_name == 'internet_check_history' %}active{% endif %}" href="{% url 'comparison_history' %}">History</a>
             </div>
         </div>
@@ -249,6 +253,10 @@
         <div class="d-flex flex-wrap gap-3 small">
             <a href="{% url 'plagiarism_check' %}">Document Check</a>
             <a href="{% url 'internet_plagiarism_check' %}">Internet Check</a>
+            <a href="{% url 'evolution_tracker' %}">Evolution</a>
+            <a href="{% url 'source_recommendation' %}">Sources</a>
+            <a href="{% url 'passport_issue' %}">Passport</a>
+            <a href="{% url 'dashboard' %}">Dashboard</a>
             <a href="{% url 'comparison_history' %}">History</a>
         </div>
     </div>

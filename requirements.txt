@@ -9,3 +9,4 @@ requests>=2.32.0
 lxml>=5.2.0
 google-genai>=3.0.0
 whitenoise>=6.6.0
+qrcode>=7.4.2

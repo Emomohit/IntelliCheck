@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, feature_views
 
 urlpatterns = [
     path('', views.home, name='home'),
@@ -10,4 +10,12 @@ urlpatterns = [
     path('internet-history/', views.internet_check_history, name='internet_check_history'),
     path('internet-report/<int:pk>/', views.internet_report, name='internet_report'),
     path('internet-report/download/', views.internet_report_download, name='internet_report_download'),
+    path('dashboard/', feature_views.dashboard, name='dashboard'),
+    path('evolution/', feature_views.evolution_tracker, name='evolution_tracker'),
+    path('evolution/<int:pk>/', feature_views.evolution_detail, name='evolution_detail'),
+    path('recommendations/', feature_views.source_recommendation, name='source_recommendation'),
+    path('passport/', feature_views.passport_issue, name='passport_issue'),
+    path('passport/verify/', feature_views.passport_verify, name='passport_verify_form'),
+    path('passport/verify/<str:token>/', feature_views.passport_verify, name='passport_verify'),
+    path('passport/<str:passport_id>/', feature_views.passport_view, name='passport_view'),
 ]

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Verify Passport | IntelliCheck{% endblock %}
+{% block extra_css %}
+<style>
+    .wrap { max-width: 760px; margin: 40px auto 60px; padding: 0 16px; }
+    .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:24px; box-shadow:0 3px 12px rgba(16,27,61,.05); margin-bottom:20px; }
+    .hash { font-family:Consolas,monospace; font-size:.82rem; word-break:break-all; background:#f1f5f9; padding:8px 10px; border-radius:8px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="wrap">
+  <h2 class="fw-bold">✅ Verify Integrity Passport</h2>
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+  {% if token %}
+    {% if valid %}
+      <div class="alert alert-success fw-semibold">Authentic passport — signature is valid and has not been tampered with.</div>
+      <div class="panel">
+        <div><b>Passport ID:</b> {{ payload.id }}</div>
+        <div><b>File:</b> {{ payload.n }}</div>
+        <div><b>Issued:</b> {{ payload.t }}</div>
+        <div class="mt-2"><b>SHA-256</b></div><div class="hash">{{ payload.h }}</div>
+      </div>
+      <div class="panel">
+        <h6 class="fw-bold">Check a file against this passport</h6>
+        <form method="post" enctype="multipart/form-data" class="row g-2">
+          {% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+          <div class="col-md-9"><input type="file" name="document" class="form-control" accept=".pdf,.docx,.txt" required></div>
+          <div class="col-md-3"><button class="btn btn-primary w-100">Check file</button></div>
+        </form>
+        {% if file_checked %}
+          {% if file_match %}<div class="alert alert-success mt-3 mb-0">✔ File matches — it is identical to the original.</div>
+          {% else %}<div class="alert alert-danger mt-3 mb-0">✘ File does NOT match — it has been modified or is a different document.
+            <div class="hash mt-2">{{ file_hash }}</div></div>{% endif %}
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="alert alert-danger fw-semibold">Invalid passport — the token is forged or corrupted.</div>
+    {% endif %}
+  {% else %}
+    <div class="panel">
+      <form method="post" class="row g-2">{% csrf_token %}
+        <div class="col-md-9"><input name="passport_id" class="form-control" placeholder="Enter Passport ID, e.g. IC-1A2B3C4D5E6F" required></div>
+        <div class="col-md-3"><button class="btn btn-primary w-100">Look up</button></div>
+      </form>
+    </div>
+  {% endif %}
+  <a href="{% url 'passport_issue' %}">← Issue a new passport</a>
+</div>
+{% endblock %}

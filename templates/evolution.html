@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Document Evolution Tracker | IntelliCheck{% endblock %}
+{% block extra_css %}
+<style>
+    .wrap { max-width: 1100px; margin: 40px auto 60px; padding: 0 16px; }
+    .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:24px; box-shadow:0 3px 12px rgba(16,27,61,.05); }
+    .stat { text-align:center; padding:16px; border-radius:12px; background:#f1f5f9; }
+    .stat b { display:block; font-size:1.6rem; }
+    .chg { border:1px solid #e2e8f0; border-radius:10px; margin-bottom:10px; overflow:hidden; }
+    .chg .row > div { padding:10px 14px; font-size:.92rem; overflow-wrap:anywhere; }
+    .chg-added { border-left:5px solid #16a34a; } .chg-removed { border-left:5px solid #dc2626; }
+    .chg-modified { border-left:5px solid #f59e0b; }
+    del { background:#fecaca; text-decoration:none; padding:0 2px; border-radius:3px; }
+    ins { background:#bbf7d0; text-decoration:none; padding:0 2px; border-radius:3px; }
+    .tag { font-size:.7rem; font-weight:700; text-transform:uppercase; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="wrap">
+  <h2 class="fw-bold">🕘 Document Evolution Tracker</h2>
+  <p class="text-secondary">Upload two versions of a document to see exactly what was added, removed and modified.</p>
+
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+  <div class="panel mb-4">
+    <form method="post" enctype="multipart/form-data" class="row g-3">
+      {% csrf_token %}
+      <div class="col-md-5"><label class="form-label fw-semibold">Old version</label>
+        <input type="file" name="old_version" class="form-control" accept=".pdf,.docx,.txt" required></div>
+      <div class="col-md-5"><label class="form-label fw-semibold">New version</label>
+        <input type="file" name="new_version" class="form-control" accept=".pdf,.docx,.txt" required></div>
+      <div class="col-md-2 d-flex align-items-end"><button class="btn btn-primary w-100">Compare</button></div>
+    </form>
+  </div>
+
+  {% if result %}
+  <div class="panel mb-4">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-7">
+        <div class="row g-3">
+          <div class="col-6 col-md-3"><div class="stat"><b>{{ result.similarity }}%</b>Similarity</div></div>
+          <div class="col-6 col-md-3"><div class="stat"><b class="text-success">+{{ result.added }}</b>Added</div></div>
+          <div class="col-6 col-md-3"><div class="stat"><b class="text-danger">-{{ result.removed }}</b>Removed</div></div>
+          <div class="col-6 col-md-3"><div class="stat"><b class="text-warning">~{{ result.modified }}</b>Modified</div></div>
+        </div>
+        <p class="mt-3 mb-0 text-secondary">Words: {{ result.old_words }} → {{ result.new_words }}
+          ({% if result.word_delta >= 0 %}+{% endif %}{{ result.word_delta }}). Unchanged sentences: {{ result.unchanged }}.</p>
+      </div>
+      <div class="col-lg-5"><canvas id="evoChart" height="170"></canvas></div>
+    </div>
+  </div>
+
+  <h5 class="fw-bold mb-3">Changes ({{ result.total_changes }})</h5>
+  {% for c in result.changes %}
+    <div class="chg chg-{{ c.type }}">
+      <div class="row g-0">
+        <div class="col-md-6 border-end">
+          <span class="tag text-secondary">{{ c.type }} · before</span><br>{% if c.old %}{{ c.old|safe }}{% else %}<em class="text-muted">—</em>{% endif %}
+        </div>
+        <div class="col-md-6">
+          <span class="tag text-secondary">after</span><br>{% if c.new %}{{ c.new|safe }}{% else %}<em class="text-muted">—</em>{% endif %}
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="alert alert-success">The two versions are identical.</div>
+  {% endfor %}
+  {% if result.truncated %}<div class="alert alert-info">Showing the first 500 changes.</div>{% endif %}
+  {% endif %}
+
+  <h5 class="fw-bold mt-5 mb-3">History</h5>
+  <div class="panel">
+    {% for r in recent %}
+      <div class="d-flex justify-content-between border-bottom py-2 flex-wrap gap-2">
+        <a href="{% url 'evolution_detail' r.pk %}" class="text-decoration-none">{{ r.old_name }} → {{ r.new_name }}</a>
+        <span class="text-secondary small">{{ r.similarity }}% similar · {{ r.created_at|date:"d M Y H:i" }}</span>
+      </div>
+    {% empty %}<span class="text-secondary">No comparisons yet.</span>{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if result %}
+{{ result|json_script:"evo-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  const d = JSON.parse(document.getElementById('evo-data').textContent);
+  new Chart(document.getElementById('evoChart'), {
+    type: 'doughnut',
+    data: { labels: ['Added','Removed','Modified','Unchanged'],
+      datasets: [{ data: [d.added, d.removed, d.modified, d.unchanged],
+        backgroundColor: ['#16a34a','#dc2626','#f59e0b','#94a3b8'] }] },
+    options: { plugins: { legend: { position: 'right' } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

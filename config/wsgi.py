@@ -28,7 +28,11 @@ def _ensure_vercel_db():
         from django.db import connection
 
         tables = set(connection.introspection.table_names())
-        required = {'analyzer_comparisonhistory', 'analyzer_internetcheckhistory'}
+        required = {
+            'analyzer_comparisonhistory', 'analyzer_internetcheckhistory',
+            'analyzer_versioncomparison', 'analyzer_recommendationhistory',
+            'analyzer_integritypassport',
+        }
         if not required.issubset(tables):
             call_command('migrate', '--noinput', verbosity=0)
         _migrated = True

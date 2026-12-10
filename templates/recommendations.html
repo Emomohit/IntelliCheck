@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Academic Source Recommendation | IntelliCheck{% endblock %}
+{% block extra_css %}
+<style>
+    .wrap { max-width: 980px; margin: 40px auto 60px; padding: 0 16px; }
+    .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:24px; box-shadow:0 3px 12px rgba(16,27,61,.05); }
+    .paper { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:18px; margin-bottom:14px; overflow-wrap:anywhere; }
+    .paper h6 a { text-decoration:none; color:#1d4ed8; }
+    .kw { display:inline-block; background:#dbeafe; color:#1e40af; border-radius:20px; padding:3px 12px; margin:2px; font-size:.85rem; }
+    .cite { background:#f1f5f9; border-radius:8px; padding:8px 12px; font-size:.82rem; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="wrap">
+  <h2 class="fw-bold">📚 Smart Academic Source Recommendation</h2>
+  <p class="text-secondary">Upload a document or paste text — we extract its key topics and suggest relevant research papers and references (via OpenAlex / Crossref).</p>
+  {% if error %}<div class="alert alert-warning">{{ error }}</div>{% endif %}
+
+  <div class="panel mb-4">
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label class="form-label fw-semibold">Upload document</label>
+      <input type="file" name="document" class="form-control mb-3" accept=".pdf,.docx,.txt">
+      <label class="form-label fw-semibold">…or paste text</label>
+      <textarea name="text" rows="5" class="form-control mb-3" placeholder="Paste your abstract or paragraph here"></textarea>
+      <button class="btn btn-primary">Find sources</button>
+    </form>
+  </div>
+
+  {% if keywords %}
+  <div class="mb-3"><strong>Detected topics for “{{ doc_name }}”:</strong><br>
+    {% for k in keywords %}<span class="kw">{{ k }}</span>{% endfor %}</div>
+  {% endif %}
+
+  {% for p in papers %}
+  <div class="paper">
+    <h6 class="fw-bold"><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.title }}</a></h6>
+    <div class="small text-secondary mb-2">
+      {{ p.authors|join:", " }} · {{ p.year|default:"n.d." }}{% if p.venue %} · <em>{{ p.venue }}</em>{% endif %}
+      · 🔗 {{ p.cited_by }} citations · <span class="badge text-bg-light">{{ p.source }}</span>
+    </div>
+    {% if p.abstract %}<p class="small mb-2">{{ p.abstract }}…</p>{% endif %}
+    <div class="cite">{{ p.citation }}</div>
+  </div>
+  {% endfor %}
+
+  {% if recent %}
+  <h5 class="fw-bold mt-5 mb-3">Recent searches</h5>
+  <div class="panel">{% for r in recent %}
+    <div class="d-flex justify-content-between border-bottom py-2"><span>{{ r.source_name }} — {{ r.keywords|slice:":3"|join:", " }}</span>
+    <span class="small text-secondary">{{ r.created_at|date:"d M Y H:i" }}</span></div>{% endfor %}</div>
+  {% endif %}
+</div>
+{% endblock %}

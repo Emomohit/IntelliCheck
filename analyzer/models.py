@@ -55,3 +55,57 @@ class InternetCheckHistory(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+
+
+class VersionComparison(models.Model):
+    """Document Evolution Tracker result."""
+
+    old_name = models.CharField(max_length=255)
+    new_name = models.CharField(max_length=255)
+    similarity = models.FloatField(default=0)
+    added = models.IntegerField(default=0)
+    removed = models.IntegerField(default=0)
+    modified = models.IntegerField(default=0)
+    unchanged = models.IntegerField(default=0)
+    old_words = models.IntegerField(default=0)
+    new_words = models.IntegerField(default=0)
+    changes = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.old_name} -> {self.new_name}"
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class RecommendationHistory(models.Model):
+    """Smart Academic Source Recommendation result."""
+
+    source_name = models.CharField(max_length=255)
+    keywords = models.JSONField(default=list, blank=True)
+    papers = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.source_name
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class IntegrityPassport(models.Model):
+    """Digital Document Integrity Passport."""
+
+    passport_id = models.CharField(max_length=32, unique=True)
+    filename = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64, db_index=True)
+    size_bytes = models.BigIntegerField(default=0)
+    token = models.TextField()
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.passport_id
+
+    class Meta:
+        ordering = ['-issued_at']
