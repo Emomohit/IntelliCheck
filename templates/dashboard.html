@@ -2,51 +2,63 @@
 {% block title %}Dashboard | IntelliCheck{% endblock %}
 {% block extra_css %}
 <style>
-    .wrap { max-width: 1150px; margin: 40px auto 60px; padding: 0 16px; }
-    .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:22px; box-shadow:0 3px 12px rgba(16,27,61,.05); height:100%; }
-    .kpi b { font-size:2rem; display:block; color:#2563eb; }
-    .fcard { display:block; text-decoration:none; color:inherit; transition:transform .15s; }
-    .fcard:hover { transform:translateY(-3px); color:inherit; }
-    .ficon { font-size:2.2rem; }
+    .wrap { max-width: 1250px; margin: 0 auto; padding: 28px 32px; }
+    .card-g { background: var(--surface-1); border: 1px solid var(--ic-border); border-radius: 18px; padding: 20px; height: 100%; backdrop-filter: blur(14px); box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+    .card-g h6 { font-size: .95rem; color: #fff; font-weight: 600; }
+    .kpi { display: flex; align-items: center; gap: 16px; }
+    .kpi .num { font-size: 1.9rem; font-weight: 800; color: #fff; line-height: 1; }
+    .kpi .lbl { font-size: .8rem; color: var(--ic-muted); }
+    .kring { --v: 0; width: 66px; height: 66px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; position: relative;
+        background: conic-gradient(var(--c, var(--accent-2)) calc(var(--v) * 1%), rgba(255,255,255,.08) 0); }
+    .kring::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #13102a; }
+    .kring i { position: relative; z-index: 1; font-size: 1.25rem; color: var(--c, var(--accent-2)); }
+    .tool { display: flex; gap: 14px; align-items: center; text-decoration: none; color: inherit; transition: transform .16s, border-color .16s; }
+    .tool:hover { transform: translateY(-3px); border-color: rgba(167,139,250,.5); color: inherit; }
+    .tool .ti { width: 46px; height: 46px; border-radius: 13px; background: rgba(139,108,240,.15); border: 1px solid rgba(167,139,250,.3); color: var(--accent-2); display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0; }
+    .tool b { color: #fff; display: block; } .tool span { font-size: .82rem; color: var(--ic-muted); }
+    .rowi { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--ic-border); font-size: .9rem; }
+    .rowi:last-child { border-bottom: 0; }
+    .chip { font-size: .72rem; padding: 3px 10px; border-radius: 8px; background: rgba(139,108,240,.18); color: #c4b5fd; border: 1px solid rgba(167,139,250,.3); white-space: nowrap; }
 </style>
 {% endblock %}
 {% block content %}
 <div class="wrap">
-  <h2 class="fw-bold mb-1">Dashboard</h2>
-  <p class="text-secondary">Overview of all IntelliCheck activity.</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1" style="font-size:2.2rem">Overview <span style="color:var(--accent-2)">Dashboard</span></h1>
+            <p class="text-secondary mb-0">Live insight into your documents, versions and integrity passports.</p>
+        </div>
+        <a href="{% url 'passport_issue' %}" class="btn btn-primary px-4"><i class="bi bi-plus-lg me-1"></i>New passport</a>
+    </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md"><div class="panel kpi text-center"><b>{{ counts.comparisons }}</b>Doc comparisons</div></div>
-    <div class="col-6 col-md"><div class="panel kpi text-center"><b>{{ counts.internet }}</b>Internet checks</div></div>
-    <div class="col-6 col-md"><div class="panel kpi text-center"><b>{{ counts.versions }}</b>Version diffs</div></div>
-    <div class="col-6 col-md"><div class="panel kpi text-center"><b>{{ counts.recs }}</b>Source searches</div></div>
-    <div class="col-6 col-md"><div class="panel kpi text-center"><b>{{ counts.passports }}</b>Passports</div></div>
-  </div>
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-xl-3"><div class="card-g kpi"><div class="kring" style="--v:{{ avg_similarity }}"><i class="bi bi-files"></i></div><div><div class="num">{{ avg_similarity }}%</div><div class="lbl">Avg. similarity · {{ counts.comparisons }} comparisons</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card-g kpi"><div class="kring" style="--c:#f59e0b;--v:{% if counts.versions > 10 %}100{% else %}{{ counts.versions }}0{% endif %}"><i class="bi bi-diagram-2"></i></div><div><div class="num">{{ counts.versions }}</div><div class="lbl">Version comparisons</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card-g kpi"><div class="kring" style="--c:#5eead4;--v:{% if counts.passports > 10 %}100{% else %}{{ counts.passports }}0{% endif %}"><i class="bi bi-shield-check"></i></div><div><div class="num">{{ counts.passports }}</div><div class="lbl">Passports issued</div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card-g kpi"><div class="kring" style="--c:#60a5fa;--v:{% if counts.recs > 10 %}100{% else %}{{ counts.recs }}0{% endif %}"><i class="bi bi-journal-bookmark"></i></div><div><div class="num">{{ counts.recs }}</div><div class="lbl">Source searches · {{ counts.internet }} web checks</div></div></div></div>
+    </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-md-4"><a class="fcard" href="{% url 'evolution_tracker' %}"><div class="panel">
-      <div class="ficon">🕘</div><h5 class="fw-bold">Evolution Tracker</h5><p class="text-secondary mb-0">Compare versions, highlight changes, keep history.</p></div></a></div>
-    <div class="col-md-4"><a class="fcard" href="{% url 'source_recommendation' %}"><div class="panel">
-      <div class="ficon">📚</div><h5 class="fw-bold">Source Recommendation</h5><p class="text-secondary mb-0">Relevant research papers and references.</p></div></a></div>
-    <div class="col-md-4"><a class="fcard" href="{% url 'passport_issue' %}"><div class="panel">
-      <div class="ficon">🛡️</div><h5 class="fw-bold">Integrity Passport</h5><p class="text-secondary mb-0">SHA-256, unique ID and QR verification.</p></div></a></div>
-  </div>
+    <div class="row g-3 mb-3">
+        <div class="col-lg-7"><div class="card-g"><h6><i class="bi bi-bar-chart-fill me-2" style="color:var(--accent-2)"></i>Similarity between versions</h6>
+            {% if chart_versions %}<canvas id="simChart" height="150"></canvas>{% else %}<p class="text-secondary mt-3">No version comparisons yet — <a href="{% url 'evolution_tracker' %}">compare two versions</a>.</p>{% endif %}</div></div>
+        <div class="col-lg-5"><div class="card-g"><h6><i class="bi bi-pie-chart-fill me-2" style="color:var(--accent-2)"></i>Change breakdown</h6>
+            <div style="max-width:260px;margin:10px auto 0"><canvas id="chgChart"></canvas></div></div></div>
+    </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-lg-7"><div class="panel"><h6 class="fw-bold">Similarity between versions (recent)</h6>
-      {% if chart_versions %}<canvas id="simChart" height="140"></canvas>{% else %}<p class="text-secondary">No version comparisons yet.</p>{% endif %}</div></div>
-    <div class="col-lg-5"><div class="panel"><h6 class="fw-bold">Change breakdown</h6>
-      <canvas id="chgChart" height="200"></canvas></div></div>
-  </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'evolution_tracker' %}"><div class="ti"><i class="bi bi-diagram-2"></i></div><div><b>Evolution Tracker</b><span>Compare versions, highlight changes</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'source_recommendation' %}"><div class="ti"><i class="bi bi-journal-bookmark"></i></div><div><b>Source Suggestions</b><span>Relevant papers &amp; references</span></div></a></div>
+        <div class="col-md-4"><a class="card-g tool" href="{% url 'passport_issue' %}"><div class="ti"><i class="bi bi-qr-code"></i></div><div><b>Integrity Passport</b><span>SHA-256, unique ID, QR verify</span></div></a></div>
+    </div>
 
-  <div class="row g-3">
-    <div class="col-md-6"><div class="panel"><h6 class="fw-bold">Latest passports</h6>
-      {% for p in recent_passports %}<div class="border-bottom py-1"><a href="{% url 'passport_view' p.passport_id %}">{{ p.passport_id }}</a> <span class="text-secondary small">{{ p.filename }}</span></div>
-      {% empty %}<span class="text-secondary">None yet.</span>{% endfor %}</div></div>
-    <div class="col-md-6"><div class="panel"><h6 class="fw-bold">Latest version comparisons</h6>
-      {% for v in recent_versions %}<div class="border-bottom py-1"><a href="{% url 'evolution_detail' v.pk %}">{{ v.old_name }} → {{ v.new_name }}</a> <span class="text-secondary small">{{ v.similarity }}%</span></div>
-      {% empty %}<span class="text-secondary">None yet.</span>{% endfor %}</div></div>
-  </div>
+    <div class="row g-3">
+        <div class="col-lg-6"><div class="card-g"><h6 class="mb-2"><i class="bi bi-shield-check me-2" style="color:var(--accent-2)"></i>Latest passports</h6>
+            {% for p in recent_passports %}<div class="rowi"><a href="{% url 'passport_view' p.passport_id %}">{{ p.passport_id }}</a><span class="text-secondary small text-truncate">{{ p.filename }}</span><span class="chip">{{ p.sha256|slice:":8" }}…</span></div>
+            {% empty %}<span class="text-secondary">None yet.</span>{% endfor %}</div></div>
+        <div class="col-lg-6"><div class="card-g"><h6 class="mb-2"><i class="bi bi-clock-history me-2" style="color:var(--accent-2)"></i>Latest version comparisons</h6>
+            {% for v in recent_versions %}<div class="rowi"><a href="{% url 'evolution_detail' v.pk %}" class="text-truncate">{{ v.old_name }} → {{ v.new_name }}</a><span class="chip">{{ v.similarity }}%</span></div>
+            {% empty %}<span class="text-secondary">None yet.</span>{% endfor %}</div></div>
+    </div>
 </div>
 {% endblock %}
 {% block extra_js %}
@@ -54,14 +66,16 @@
 {{ totals_changes|json_script:"chg-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
+  Chart.defaults.color = '#9393b0'; Chart.defaults.borderColor = 'rgba(255,255,255,.07)';
   const sim = JSON.parse(document.getElementById('sim-data').textContent);
   const chg = JSON.parse(document.getElementById('chg-data').textContent);
   const el = document.getElementById('simChart');
   if (el) new Chart(el, { type:'bar', data:{ labels: sim.map(s=>s.label),
-    datasets:[{ label:'Similarity %', data: sim.map(s=>s.sim), backgroundColor:'#2563eb' }] },
-    options:{ scales:{ y:{ min:0, max:100 } } } });
+    datasets:[{ label:'Similarity %', data: sim.map(s=>s.sim), backgroundColor:'rgba(139,108,240,.85)', borderRadius:8 }] },
+    options:{ plugins:{ legend:{ display:false } }, scales:{ y:{ min:0, max:100 } } } });
   new Chart(document.getElementById('chgChart'), { type:'doughnut',
     data:{ labels:['Added','Removed','Modified'], datasets:[{ data:[chg.added,chg.removed,chg.modified],
-    backgroundColor:['#16a34a','#dc2626','#f59e0b'] }] } });
+    backgroundColor:['#5eead4','#f87171','#a78bfa'], borderWidth:0 }] },
+    options:{ cutout:'68%', plugins:{ legend:{ position:'bottom' } } } });
 </script>
 {% endblock %}

@@ -1,269 +1,282 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}IntelliCheck{% endblock %}</title>
-
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         :root {
-            --ic-navy-deep: #091128;
-            --ic-navy: #101b3d;
-            --ic-navy-soft: #1b2d63;
-            --ic-blue: #2563eb;
-            --ic-blue-bright: #3b82f6;
-            --ic-sky: #60a5fa;
-            --ic-emerald: #059669;
-            --ic-emerald-bright: #10b981;
-            --ic-bg: #f3f6fc;
-            --ic-surface: #ffffff;
-            --ic-border: #e2e8f0;
-            --ic-text: #0f172a;
-            --ic-muted: #64748b;
+            --bg: #07060f;
+            --surface-1: rgba(26, 23, 44, 0.72);
+            --surface-2: rgba(255, 255, 255, 0.05);
+            --accent: #8b6cf0;
+            --accent-2: #a78bfa;
+            --accent-strong: #7c4dff;
+            --teal: #5eead4;
+            --warn: #f59e0b;
+            --danger: #f87171;
+
+            /* legacy variables used by older page templates -> dark theme */
+            --ic-navy-deep: #0a0814;
+            --ic-navy: #f1f0fb;
+            --ic-navy-soft: #2b2250;
+            --ic-blue: #8b6cf0;
+            --ic-blue-bright: #a78bfa;
+            --ic-sky: #c4b5fd;
+            --ic-emerald: #34d399;
+            --ic-emerald-bright: #5eead4;
+            --ic-bg: #07060f;
+            --ic-surface: rgba(26, 23, 44, 0.72);
+            --ic-border: rgba(255, 255, 255, 0.09);
+            --ic-text: #ececf8;
+            --ic-muted: #9393b0;
             --ic-radius: 16px;
-            --ic-shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
-            --ic-shadow-md: 0 10px 30px rgba(16, 27, 61, 0.07);
-            --ic-shadow-lg: 0 20px 50px rgba(16, 27, 61, 0.12);
+            --ic-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+            --ic-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.35);
+            --ic-shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.45);
+            --bs-body-bg: #07060f;
+            --bs-body-color: #ececf8;
+            --bs-border-color: rgba(255, 255, 255, 0.1);
+            --bs-secondary-color: #9393b0;
         }
-
-        * {
-            box-sizing: border-box;
-        }
-
+        * { box-sizing: border-box; }
+        html, body { background: var(--bg); }
         body {
             margin: 0;
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background:
-                radial-gradient(circle at 12% 0%, rgba(59, 130, 246, 0.07) 0%, transparent 42%),
-                radial-gradient(circle at 88% 12%, rgba(16, 185, 129, 0.06) 0%, transparent 38%),
-                var(--ic-bg);
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
             color: var(--ic-text);
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
             -webkit-font-smoothing: antialiased;
+            background:
+                radial-gradient(900px 500px at 85% -5%, rgba(124, 77, 255, 0.22), transparent 60%),
+                radial-gradient(700px 500px at -5% 30%, rgba(76, 55, 190, 0.20), transparent 60%),
+                radial-gradient(600px 400px at 60% 110%, rgba(94, 234, 212, 0.07), transparent 60%),
+                var(--bg);
+            background-attachment: fixed;
         }
+        h1, h2, h3, h4, h5, h6, .brand-text { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; letter-spacing: -0.02em; color: var(--ic-text); }
+        a { color: var(--accent-2); }
+        a:hover { color: #c4b5fd; }
+        .text-secondary, .text-muted { color: var(--ic-muted) !important; }
+        .text-dark { color: var(--ic-text) !important; }
+        .bg-white, .bg-light { background: var(--surface-1) !important; }
+        hr { border-color: var(--ic-border); opacity: 1; }
 
-        h1, h2, h3, h4, h5, h6, .navbar-brand {
-            font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', sans-serif;
-            letter-spacing: -0.02em;
-        }
-
-        .ic-navbar {
-            background: rgba(11, 19, 43, 0.92);
+        /* ---------- glass primitives ---------- */
+        .glass, .panel {
+            background: var(--surface-1);
+            border: 1px solid var(--ic-border);
+            border-radius: 18px;
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            padding: 14px 6%;
-            position: sticky;
-            top: 0;
-            z-index: 1030;
-            box-shadow: 0 6px 24px rgba(9, 17, 40, 0.14);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
         }
-
-        .navbar-brand {
-            color: #ffffff !important;
-            font-size: 1.45rem;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
+        .form-control, .form-select, textarea {
+            background: rgba(255, 255, 255, 0.04) !important;
+            border: 1px solid var(--ic-border) !important;
+            color: var(--ic-text) !important;
+            border-radius: 12px;
         }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 3px rgba(139, 108, 240, 0.25) !important;
+        }
+        .form-control::placeholder { color: #6d6d8c; }
+        .btn-primary, .btn-ic-primary, .btn-navy, .btn-ic-navy {
+            background: linear-gradient(135deg, #8b6cf0, #7c4dff) !important;
+            border: none !important; color: #fff !important; font-weight: 600;
+            border-radius: 12px; box-shadow: 0 8px 22px rgba(124, 77, 255, 0.35);
+            transition: transform .16s ease, box-shadow .16s ease, filter .16s ease;
+        }
+        .btn-primary:hover, .btn-ic-primary:hover, .btn-navy:hover, .btn-ic-navy:hover {
+            transform: translateY(-1px); filter: brightness(1.08); color: #fff;
+        }
+        .btn-outline-dark, .btn-outline-secondary, .btn-light, .btn-outline-primary {
+            color: var(--ic-text); border-color: var(--ic-border); background: rgba(255,255,255,.04);
+            border-radius: 12px;
+        }
+        .btn-outline-dark:hover, .btn-outline-secondary:hover, .btn-light:hover, .btn-outline-primary:hover {
+            background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.2);
+        }
+        .table { --bs-table-bg: transparent; --bs-table-color: var(--ic-text); --bs-table-border-color: var(--ic-border); }
+        .alert { border-radius: 14px; border: 1px solid var(--ic-border); }
+        .badge.text-bg-light { background: rgba(255,255,255,.08) !important; color: var(--ic-text) !important; }
+        .progress { background: rgba(255,255,255,.08); }
 
+        /* ---------- brand ---------- */
+        .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #fff !important; font-weight: 800; font-size: 1.15rem; letter-spacing: .02em; text-transform: uppercase; font-style: italic; }
         .brand-mark {
-            width: 34px;
-            height: 34px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #3b82f6, #10b981);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
-            flex-shrink: 0;
+            width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(135deg, rgba(139,108,240,.35), rgba(124,77,255,.15));
+            border: 1px solid rgba(167,139,250,.45); box-shadow: 0 0 18px rgba(124,77,255,.35);
         }
 
-        .navbar-brand span.brand-accent {
-            color: #60a5fa;
+        /* ---------- app shell (sidebar) ---------- */
+        .app-shell { display: flex; min-height: 100vh; }
+        .sidebar {
+            width: 252px; flex-shrink: 0; padding: 22px 16px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
+            background: rgba(10, 8, 22, 0.78); border-right: 1px solid var(--ic-border); backdrop-filter: blur(16px);
+            display: flex; flex-direction: column;
         }
-
-        .ic-navbar .navbar-toggler {
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            padding: 6px 10px;
-            border-radius: 10px;
-            color: #ffffff;
+        .sidebar .brand { padding: 4px 8px 22px; }
+        .side-label { font-size: .68rem; letter-spacing: .12em; text-transform: uppercase; color: #6d6d8c; font-weight: 700; padding: 18px 12px 8px; }
+        .side-link {
+            display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; margin-bottom: 4px;
+            color: #b4b4cf; text-decoration: none; font-size: .92rem; font-weight: 500; border: 1px solid transparent;
+            transition: background .15s, color .15s;
         }
-
-        .ic-navbar .navbar-toggler:focus {
-            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.35);
-        }
-
-        .ic-navbar .nav-link {
-            color: #cbd5e1 !important;
-            font-weight: 500;
-            font-size: 0.94rem;
-            padding: 8px 15px !important;
-            border-radius: 10px;
-            transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
-        }
-
-        .ic-navbar .nav-link:hover {
-            color: #ffffff !important;
-            background: rgba(255, 255, 255, 0.08);
-        }
-
-        .ic-navbar .nav-link.active {
-            color: #ffffff !important;
-            background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(37, 99, 235, 0.18));
-            border: 1px solid rgba(96, 165, 250, 0.35);
-            font-weight: 600;
-        }
-
-        @media (min-width: 992px) {
-            .ic-navbar .navbar-nav {
-                gap: 8px;
-            }
-        }
-
+        .side-link i { font-size: 1.05rem; width: 20px; text-align: center; }
+        .side-link:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .side-link.active { background: rgba(139,108,240,.16); border-color: rgba(167,139,250,.35); color: #fff; box-shadow: inset 0 0 20px rgba(139,108,240,.08); }
+        .side-link.active i { color: var(--accent-2); }
+        .side-cta { margin-top: auto; padding: 14px; border-radius: 14px; background: rgba(139,108,240,.12); border: 1px solid rgba(167,139,250,.3); font-size: .85rem; }
+        .app-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .topbar { display: flex; align-items: center; gap: 14px; padding: 16px 32px; border-bottom: 1px solid var(--ic-border); background: rgba(7,6,15,.55); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
+        .searchbox { position: relative; flex: 1; max-width: 460px; }
+        .searchbox i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #7d7d9c; }
+        .searchbox input { padding-left: 40px; height: 42px; }
+        .searchbox kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,.08); color: #9393b0; font-size: .7rem; }
+        .avatar { width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, #8b6cf0, #5eead4); display: inline-flex; align-items: center; justify-content: center; color: #08060f; font-weight: 800; }
+        .main-content { flex: 1 0 auto; padding-bottom: 40px; }
+        .menu-btn { display: none; }
         @media (max-width: 991.98px) {
-            .ic-navbar .navbar-collapse {
-                padding-top: 12px;
-            }
-            .ic-navbar .navbar-nav {
-                gap: 4px;
-            }
+            .sidebar { position: fixed; z-index: 1040; left: -270px; transition: left .25s; }
+            .sidebar.open { left: 0; }
+            .menu-btn { display: inline-flex; }
+            .topbar { padding: 14px 16px; }
         }
 
-        @media (max-width: 576px) {
-            .ic-navbar {
-                padding: 12px 4%;
-            }
-        }
+        /* ---------- landing (top nav) ---------- */
+        .landing-nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 6%; position: sticky; top: 0; z-index: 30; background: rgba(7,6,15,.6); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.05); }
+        .landing-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .landing-links a { color: #b4b4cf; text-decoration: none; padding: 8px 14px; border-radius: 10px; font-size: .93rem; font-weight: 500; }
+        .landing-links a:hover { color: #fff; }
+        .landing-links a.active { color: #fff; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+        .pill-btn { border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 9px 20px; color: #fff !important; text-decoration: none; font-size: .9rem; font-weight: 600; background: rgba(255,255,255,.04); }
+        .pill-btn:hover { background: rgba(255,255,255,.1); }
+        .ic-footer { color: #6d6d8c; border-top: 1px solid var(--ic-border); padding: 22px 6%; font-size: .88rem; }
+        .ic-footer a { color: #9393b0; text-decoration: none; margin-left: 16px; }
 
-        .main-content {
-            flex: 1 0 auto;
-        }
-
-        .ic-footer {
-            background: linear-gradient(180deg, #0d1634 0%, #091128 100%);
-            color: #94a3b8;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding: 26px 6%;
-            font-size: 0.9rem;
-        }
-
-        .ic-footer a {
-            color: #cbd5e1;
-            text-decoration: none;
-            transition: color 0.15s ease;
-        }
-
-        .ic-footer a:hover {
-            color: #60a5fa;
-        }
-
-        .btn-ic-primary {
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: #ffffff;
-            border: none;
-            font-weight: 600;
-            border-radius: 12px;
-            padding: 12px 24px;
-            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-        }
-
-        .btn-ic-primary:hover {
-            color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 12px 26px rgba(37, 99, 235, 0.32);
-            filter: brightness(1.04);
-        }
-
-        .btn-ic-navy {
-            background: linear-gradient(135deg, #101b3d, #1e326d);
-            color: #ffffff;
-            border: none;
-            font-weight: 600;
-            border-radius: 12px;
-            box-shadow: 0 6px 16px rgba(16, 27, 61, 0.2);
-            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
-        }
-
-        .btn-ic-navy:hover {
-            color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 10px 22px rgba(16, 27, 61, 0.26);
-            filter: brightness(1.06);
-        }
+        /* ---------- upload dropzone (JS enhanced) ---------- */
+        .dz { border: 1.5px dashed rgba(167,139,250,.35); border-radius: 16px; background: rgba(255,255,255,.025); padding: 26px 16px; text-align: center; cursor: pointer; transition: all .18s; }
+        .dz:hover, .dz.drag { border-color: var(--accent-2); background: rgba(139,108,240,.08); }
+        .dz .dz-icon { width: 44px; height: 44px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid var(--ic-border); display: inline-flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 10px; }
+        .dz .dz-text { font-size: .95rem; } .dz .dz-text b { color: var(--accent-2); font-weight: 600; }
+        .dz .dz-hint { font-size: .75rem; color: #7d7d9c; margin-top: 4px; }
+        .dz-file { display: flex; align-items: center; gap: 12px; margin-top: 12px; text-align: left; padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--ic-border); }
+        .dz-file .fi { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; }
+        .dz-file .nm { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; } .dz-file .meta { font-size: .78rem; color: #7d7d9c; }
+        .dz-file .ok { margin-left: auto; color: var(--accent-2); font-size: 1.2rem; }
     </style>
-
+    {% include '_theme_overrides.html' %}
     {% block extra_css %}{% endblock %}
 </head>
-
 <body>
-
-<nav class="navbar navbar-expand-lg navbar-dark ic-navbar">
-    <div class="container-fluid px-0">
-        <a class="navbar-brand" href="{% url 'home' %}">
-            <span class="brand-mark" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                    <path d="m9 12 2 2 4-4"/>
-                </svg>
-            </span>
-            <span>Intelli<span class="brand-accent">Check.</span></span>
-        </a>
-
-        <button class="navbar-toggler" type="button"
-                data-bs-toggle="collapse" data-bs-target="#navbarMenu"
-                aria-controls="navbarMenu" aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navbarMenu">
-            <div class="navbar-nav ms-auto align-items-lg-center">
-                <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">Home</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'plagiarism_check' %}active{% endif %}" href="{% url 'plagiarism_check' %}">Document Check</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'internet_plagiarism_check' %}active{% endif %}" href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'evolution_tracker' or request.resolver_match.url_name == 'evolution_detail' %}active{% endif %}" href="{% url 'evolution_tracker' %}">Evolution</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'source_recommendation' %}active{% endif %}" href="{% url 'source_recommendation' %}">Sources</a>
-                <a class="nav-link {% if 'passport' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'passport_issue' %}">Passport</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
-                <a class="nav-link {% if request.resolver_match.url_name == 'comparison_history' or request.resolver_match.url_name == 'internet_check_history' %}active{% endif %}" href="{% url 'comparison_history' %}">History</a>
-            </div>
-        </div>
+{% with u=request.resolver_match.url_name %}
+{% if u == 'home' %}
+<nav class="landing-nav">
+    <a class="brand" href="{% url 'home' %}"><span class="brand-mark"><i class="bi bi-shield-check" style="color:#c4b5fd"></i></span>IntelliCheck</a>
+    <div class="landing-links d-none d-lg-flex">
+        <a class="active" href="{% url 'home' %}">Home</a>
+        <a href="{% url 'plagiarism_check' %}">Document Check</a>
+        <a href="{% url 'internet_plagiarism_check' %}">Internet Plagiarism Check</a>
+        <a href="{% url 'evolution_tracker' %}">Evolution</a>
+        <a href="{% url 'source_recommendation' %}">Sources</a>
+        <a href="{% url 'passport_issue' %}">Passport</a>
+        <a href="{% url 'comparison_history' %}">History</a>
     </div>
+    <a class="pill-btn" href="{% url 'dashboard' %}">Get started →</a>
 </nav>
-
-<main class="main-content">
-    {% block content %}{% endblock %}
-</main>
-
-<footer class="ic-footer">
-    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-        <div>
-            <strong class="text-white">IntelliCheck</strong> · AI-Powered Document Similarity &amp; Plagiarism Detection
-        </div>
-        <div class="d-flex flex-wrap gap-3 small">
-            <a href="{% url 'plagiarism_check' %}">Document Check</a>
-            <a href="{% url 'internet_plagiarism_check' %}">Internet Check</a>
-            <a href="{% url 'evolution_tracker' %}">Evolution</a>
-            <a href="{% url 'source_recommendation' %}">Sources</a>
-            <a href="{% url 'passport_issue' %}">Passport</a>
-            <a href="{% url 'dashboard' %}">Dashboard</a>
-            <a href="{% url 'comparison_history' %}">History</a>
-        </div>
-    </div>
+{% else %}
+<div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+        <a class="brand" href="{% url 'home' %}"><span class="brand-mark"><i class="bi bi-shield-check" style="color:#c4b5fd"></i></span>IntelliCheck</a>
+        <a class="side-link {% if u == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-house-door"></i>Overview</a>
+        <a class="side-link {% if u == 'plagiarism_check' %}active{% endif %}" href="{% url 'plagiarism_check' %}"><i class="bi bi-files"></i>Compare Documents</a>
+        <a class="side-link {% if u == 'comparison_history' or u == 'internet_check_history' %}active{% endif %}" href="{% url 'comparison_history' %}"><i class="bi bi-clock-history"></i>History</a>
+        <div class="side-label">Intelligence</div>
+        <a class="side-link {% if u == 'internet_plagiarism_check' or u == 'internet_report' %}active{% endif %}" href="{% url 'internet_plagiarism_check' %}"><i class="bi bi-search"></i>Plagiarism Check</a>
+        <a class="side-link {% if u == 'evolution_tracker' or u == 'evolution_detail' %}active{% endif %}" href="{% url 'evolution_tracker' %}"><i class="bi bi-diagram-2"></i>Evolution Tracker</a>
+        <a class="side-link {% if u == 'source_recommendation' %}active{% endif %}" href="{% url 'source_recommendation' %}"><i class="bi bi-journal-bookmark"></i>Source Suggestions</a>
+        <a class="side-link {% if 'passport' in u %}active{% endif %}" href="{% url 'passport_issue' %}"><i class="bi bi-qr-code"></i>Integrity Passport</a>
+        <div class="side-cta"><b>Verify authenticity</b><div class="text-secondary mt-1">Issue a SHA-256 passport with a QR code for any document.</div></div>
+    </aside>
+    <div class="app-main">
+        <header class="topbar">
+            <button class="btn btn-outline-secondary menu-btn" type="button" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="bi bi-list"></i></button>
+            <div class="searchbox">
+                <i class="bi bi-search"></i>
+                <input id="navSearch" class="form-control" placeholder="Jump to a tool…" autocomplete="off">
+                <kbd>Ctrl K</kbd>
+            </div>
+            <div class="ms-auto d-flex align-items-center gap-3">
+                <a class="pill-btn d-none d-md-inline-block" href="{% url 'passport_issue' %}">New passport</a>
+                <span class="avatar">I</span>
+            </div>
+        </header>
+{% endif %}
+<main class="main-content">{% block content %}{% endblock %}</main>
+{% if u == 'home' %}
+<footer class="ic-footer d-flex flex-wrap justify-content-between">
+    <span><strong class="text-white">IntelliCheck</strong> · Academic integrity, made clear.</span>
+    <span><a href="{% url 'dashboard' %}">Dashboard</a><a href="{% url 'comparison_history' %}">History</a></span>
 </footer>
+{% else %}
+    </div>
+</div>
+{% endif %}
+{% endwith %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+(function () {
+    // quick-jump search over sidebar links
+    var s = document.getElementById('navSearch');
+    if (s) {
+        document.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); s.focus(); }
+        });
+        s.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter') return;
+            var q = s.value.trim().toLowerCase();
+            var hit = Array.prototype.find.call(document.querySelectorAll('.side-link'), function (a) { return a.textContent.toLowerCase().indexOf(q) > -1; });
+            if (hit && q) location.href = hit.href;
+        });
+    }
+    // upgrade plain file inputs into drag-and-drop zones
+    function fmt(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+    document.querySelectorAll('input[type=file].form-control').forEach(function (inp) {
+        if (inp.closest('[class*=dropzone]')) return;
+        var dz = document.createElement('div');
+        dz.className = 'dz';
+        dz.innerHTML = '<div class="dz-icon"><i class="bi bi-cloud-arrow-up"></i></div>' +
+            '<div class="dz-text">Drag and drop or <b>select file</b></div><div class="dz-hint">PDF, DOCX or TXT</div>';
+        var list = document.createElement('div');
+        inp.parentNode.insertBefore(dz, inp);
+        inp.parentNode.insertBefore(list, inp.nextSibling);
+        inp.style.cssText = 'position:absolute;opacity:0;width:1px;height:1px;pointer-events:none';
+        dz.addEventListener('click', function () { inp.click(); });
+        ['dragenter', 'dragover'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.add('drag'); }); });
+        ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function (e) { e.preventDefault(); dz.classList.remove('drag'); }); });
+        dz.addEventListener('drop', function (e) { if (e.dataTransfer.files.length) { inp.files = e.dataTransfer.files; inp.dispatchEvent(new Event('change')); } });
+        inp.addEventListener('change', function () {
+            list.innerHTML = '';
+            Array.prototype.forEach.call(inp.files, function (f) {
+                var r = document.createElement('div'); r.className = 'dz-file';
+                r.innerHTML = '<div class="fi"><i class="bi bi-file-earmark-text"></i></div><div><div class="nm"></div><div class="meta"></div></div><i class="bi bi-check-circle-fill ok"></i>';
+                r.querySelector('.nm').textContent = f.name;
+                r.querySelector('.meta').textContent = fmt(f.size) + ' · Ready';
+                list.appendChild(r);
+            });
+        });
+    });
+})();
+</script>
 {% block extra_js %}{% endblock %}
-
 </body>
 </html>
