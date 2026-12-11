@@ -4,7 +4,7 @@
 
 **Live Production App:** https://intellicheck-bysiddhi.vercel.app  
 **GitHub Repository:** https://github.com/Emomohit/IntelliCheck  
-**A-to-Z Hinglish Guide:** [Markdown Guide](docs/PROJECT_GUIDE_HINGLISH.md) · [Printable PDF Guide (13 Pages)](docs/IntelliCheck_Complete_Hinglish_Guide.pdf)
+
 
 ---
 
